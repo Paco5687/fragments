@@ -59,8 +59,11 @@ runtimes); `install.sh` checks, and names any that are missing on yours.
 On the PocketCHIP:
 
 ```bash
-wget -O fragments-pocketchip.tar.gz https://github.com/Paco5687/fragments/releases/latest/download/fragments-pocketchip.tar.gz
+curl -L -o fragments-pocketchip.tar.gz https://github.com/Paco5687/fragments/releases/latest/download/fragments-pocketchip.tar.gz
 ```
+
+(With `wget`, add `--no-iri`: the PocketCHIP's old `wget` otherwise garbles
+the address GitHub redirects it to, and stops with `ERROR 403`.)
 
 ```bash
 tar xzf fragments-pocketchip.tar.gz
@@ -77,8 +80,9 @@ name the new one instead of the `*`.)
 asks for the `chip` password once and installs. Run it as `chip`, not with
 `sudo`. `./install.sh --check` does everything except the install.
 
-If `wget` cannot reach GitHub from the PocketCHIP (its certificates are old),
-download the file on another computer and copy it over:
+If the PocketCHIP cannot reach GitHub at all (a certificate error: check its
+[clock](CHIP-SETUP.md#the-clock) first), download the file on another computer
+and copy it over:
 
 ```bash
 scp fragments-pocketchip.tar.gz chip@<its address>:

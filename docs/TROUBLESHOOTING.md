@@ -23,7 +23,8 @@ commands and that log say most of what is needed.
 
 | What you see | What to do |
 |---|---|
-| `wget` or `git` fails with a certificate error | Check the date (`date`): a PocketCHIP that has not reached a time server can be years off ([CHIP-SETUP.md](CHIP-SETUP.md#the-clock)). Otherwise download on another computer and copy the file over with `scp` ([INSTALL.md](INSTALL.md#1-a-release-package)) |
+| `wget` stops with `ERROR 403: Server failed to authenticate the request` | The PocketCHIP's old `wget` garbles the address GitHub redirects a release download to. Use `curl -L -o FILE ADDRESS` as in [INSTALL.md](INSTALL.md#1-a-release-package), or `wget --no-iri` |
+| `curl`, `wget` or `git` fails with a certificate error | Check the date (`date`): a PocketCHIP that has not reached a time server can be years off ([CHIP-SETUP.md](CHIP-SETUP.md#the-clock)). Otherwise download on another computer and copy the file over with `scp` ([INSTALL.md](INSTALL.md#1-a-release-package)) |
 | `install.sh`: "run this as the normal user" | Run it as `chip`, without `sudo`; it asks for sudo itself |
 | `install.sh`: "cannot compile, missing: ..." | Install what it lists ([INSTALL.md](INSTALL.md#2-from-the-source-on-the-device)), or use a release package, which needs no compiler |
 | `apt-get` cannot find or download packages | The package addresses the PocketCHIP came with are gone: [CHIP-SETUP.md](CHIP-SETUP.md#packages-apt) |

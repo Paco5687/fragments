@@ -175,7 +175,9 @@ Whatever the source, on a PocketCHIP:
 ## Downloading from GitHub
 
 - **Tested:** `curl`, `wget` and `git` on the tested device reach
-  `github.com` over HTTPS (November 2026).
+  `github.com` over HTTPS (November 2026). Its `wget` (1.16) needs `--no-iri`
+  for release downloads, which GitHub redirects to a signed address; `curl -L`
+  needs nothing.
 - If yours cannot, with an error about a certificate: check [the
   clock](#the-clock) first. **Reported** for jessie: an expired root
   certificate that the system still lists can be the cause, and removing it

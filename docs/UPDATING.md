@@ -28,7 +28,7 @@ Exactly like the first install ([INSTALL.md](INSTALL.md#1-a-release-package)):
 download the new package, unpack it, run its `install.sh`.
 
 ```bash
-wget -O fragments-pocketchip.tar.gz https://github.com/Paco5687/fragments/releases/latest/download/fragments-pocketchip.tar.gz
+curl -L -o fragments-pocketchip.tar.gz https://github.com/Paco5687/fragments/releases/latest/download/fragments-pocketchip.tar.gz
 ```
 
 ```bash
