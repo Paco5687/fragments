@@ -1,0 +1,108 @@
+# ROOM (engine)
+
+Design proposal (lens: memory-time), prototyped by its designer in Python before being proposed.
+
+**Alvin Lucier's 'I am sitting in a room' (1969) as a playable voice, for a rock opera called I AM. ROOM replays FRAGMENTS' own memory from AGO seconds ago through a resonant room tuned to the note under your finger. Its output goes back into that memory, so every AGO seconds the sound is re-recorded through the room again. Whatever you played dissolves, generation by generation, into the room's chord, 'with perhaps the exception of rhythm'.**
+
+## Why it is unusual
+
+No other instrument runs a resonator loop through its own master-output memory. Lucier needed a tape recorder, a real room and 45 minutes. Here one generation takes 0.125 to 11 s, and the room has two parts. (a) An 8-mode resonator tuned to the finger, morphable from string to pipe to membrane to bell. (b) The instrument's own FX chain, because the memory is recorded after drive, filter, delay, chorus and reverb. Across generations the player's filter becomes the room's absorption and the reverb becomes its walls. In the prototype, a dark low-pass in the chain raised the fundamental's share of the converged chord from about 0.35 to 0.70, and a crude reverb raised it to 0.78. At RING 0, ROOM is a free looper of the last AGO seconds. At RING 1 it is a self-sustaining singing tone that keeps the past's rhythm. Closest relatives: Lucier's piece itself; resonator effects (Ableton Corpus/Resonators, Mutable Instruments Rings fed with audio); Frippertronics and feedback-delay drones; shimmer and feedback reverbs. Those filter a live input once or loop a plain delay. None re-resonates the instrument's complete output history with level-normalised generations, pitch-tracked modes and a fundamental anchor.
+
+## Algorithm
+
+ASSUMED MemoryRing: float buf[2^19] (11.89 s), mask = 2^19-1, write_pos() = absolute index of the next sample to be written. The synth writes it once per block after the output stage, so render() can safely read anything at least one block old. If the ring is instead written before the FX, everything still works; only the 'FX are the room' behaviour disappears.
+
+STATE (about 1 KB, plus a 16 KB table): float p (read distance in samples, slewed), p_old + crossfade flag; DC blocker x1, y1; resonator input history u1, u2; per mode k = 0..7: y1[k], y2[k], a1[k], on[k]; shared a2, g; p_in, in_gain; p_wet, wet_gain; share0; anchor amplitude anc; uint32 anchor phase; burst level; float noise[4096] filled in init() from the Lcg (no int->float conversion per sample); scope accumulators.
+
+CONSTANTS: K = 8. Ratio sets: STRING {1,2,3,4,5,6,7,8}; PIPE {1,3,5,7,9,11,13,15}; MEMBRANE/ROOM {1,1.594,2.136,2.296,2.653,2.918,3.156,3.501}; BAR/BELL {1,2.756,5.404,8.933,13.344,18.638,24.814,31.877}. Mode weight w_k = 1/(1+0.12k). The prototype showed why this mild tilt matters: equal weights let the source's strongest partial win (octave-up chords), and steep weights collapse everything to a sine within 3 generations.
+
+PER BLOCK (n samples, rate R, f0 = inc1*R/2^32):
+1. Generation delay. T = 0.125*2^(6.5*A1) s, d = clamp(T*R, 4096, 2^19-n-8). If |d-p| < 0.5*R, slew p toward d by at most 0.5*n per block: the read speed stays within 0.5x..1.5x, so small moves sound like a tape scrub. Otherwise crossfade p_old -> p = d over this block (two reads per sample).
+2. Modes. pos = 3*C1, seg = min(int(pos), 2), t = pos-seg; ratio_k = lerp(SET[seg][k], SET[seg+1][k], t); f_k = f0*ratio_k. T60 = 0.03*200^B1 s (0.03..6 s); r = 10^(-3/(T60*R)) (one powf). a1_k = 2r*cos(2*pi*f_k/R) (8 cosf), a2 = -r*r, g = (1-r*r)/2. on_k = w_k if f_k < 0.42R, else 0. Ramp a1_k and on_k linearly across the block; a2 and g may step, because macros are already smoothed over 20 ms.
+3. Input level, using the power accumulated over the previous block: p_in += (pw-p_in)*(1-exp(-n/(2R))); rms = sqrt(p_in). gate = clamp((rms-0.001)/0.003, 0, 1). in_target = gate*clamp(0.3/rms, 0.5, 8) + (1-gate)*1. This expander stops an empty ring's hiss from being pumped to full level. Ramp in_gain.
+4. Knock: on trigger, burst = (rms < 0.01) ? 0.5 : 0.15, white noise decaying by exp(-1/(0.015R)) per sample. Every note speaks, and an empty memory still sings.
+5. wet = 0.15 + 0.85*(1-(1-B1)^2); dry = 1-wet.
+
+PER SAMPLE:
+  x = mem[(wp-p+i) & mask], linear interpolation while p is fractional, crossfaded while jumping
+  h = x - x1 + 0.995*y1; x1 = x; y1 = h            // DC blocker
+  xin = h*in_gain; pw += x*x
+  u = xin + 0.004*noise[j++] + burst*noise[j++]; burst *= bdec   // room tone + knock
+  v = u - u2; u2 = u1; u1 = u                       // zeros at DC and Nyquist, shared by all modes
+  for k in 0..7: y = g*v + a1_k*y1_k + a2*y2_k; y2_k = y1_k; y1_k = y; (k even ? se : so) += on_k*y
+  wetbuf[i] = se + so; sidebuf[i] = se - so; drybuf[i] = xin
+
+END OF BLOCK (one-block look-ahead, so no overshoot):
+6. Mode energy e_k = y1_k^2 + y2_k^2; share0 += (e_0/sum(e) - share0)*(1-exp(-n/(0.1R))).
+7. Fundamental anchor: anc_target = 0.6*rms(wetbuf)*clamp((0.25-share0)/0.25, 0, 1). Ramp anc and add anc*sine_lookup(phase0) to wetbuf, with phase0 advanced by the inc0->inc1 ramp. In the prototype, melodies moving by fifths otherwise sang an octave up (the old note's 3rd harmonic lands in the new note's 2nd). With the anchor, every tested note read within a few cents.
+8. Wet AGC: p_wet follows mean(wetbuf^2) with a 5 ms attack and 250 ms release; wet_target = clamp(0.3/sqrt(p_wet), 0.25, 64); ramp wet_gain.
+9. out[i] = soft_clip(1.2*(dry*drybuf[i] + wet*wet_gain_i*wetbuf[i])). side[i] = 0.5*wet*wet_gain_i*sidebuf[i]: even modes left, odd modes right. The mono memory cancels the side signal, so stereo never feeds the recursion. has_side() = true.
+
+reset(): zero all state, p = d, in_gain = wet_gain = 1, share0 = 1. Nothing is allocated except the noise table in init().
+
+PROTOTYPE (pure Python, 22.05 kHz; chain = envelope x0.5, volume 2v^2, soft clip, mono ring): scratchpad/memlens/room5.py. These were offline numeric checks, nothing was listened to. Across 11 scenarios there was no NaN, peak <= 0.94 and output RMS 0.13-0.29. Harmonic-energy share went 0.03 -> 0.79 -> 0.99 over about 6 generations at RING 0.5, and over 2 at RING 0.9. Tuning measured 196.00 Hz (within 0.6 cents), 55.00 Hz and 880.2 Hz (+0.4 cents). An empty memory started singing within one generation.
+
+## Controls
+
+A = AGO (0..1 -> generation delay 0.125 s x 2^(6.5A), exponential: 0.125 s, 1.2 s at mid, 11.3 s at the top). What the finger hears: how far back the room listens. Small moves scrub through the past like tape (0.5x-1.5x varispeed); larger moves cut to another moment. Short AGO gives a fluttering drone that converges quickly (8 generations per second); long AGO brings back the phrase from seconds ago, ringing at the pitch you are playing now.
+B = RING (0..1 -> mode T60 0.03 x 200^B s, i.e. 0.03 s .. 6 s; wet share 0.15 + 0.85*(1-(1-B)^2)). The whole Lucier journey in one stroke. At the bottom you hear the raw past replayed as an AGO-second loop, coloured more each pass by your reverb and filter. In the middle the past is coloured by the room. At the top, a pure singing resonance at your note that keeps only the rhythm. RING is also the pitch-clarity control: above about 0.6 the note under the finger dominates.
+C = WALLS (0..1, a piecewise-linear morph of the 8 mode ratios: 0 = string 1..8, 0.33 = pipe 1,3,5..15, 0.67 = membrane/room 1,1.59,2.14.., 1 = bar/bell 1,2.76,5.40..). What the room is made of: organ/string -> hollow clarinet -> drum/room -> bell. The chord that the generations converge to slides with it; bell walls converge to two-tone bells.
+
+## Picture
+
+grid 32x16, the Lucier waterfall. Each row is one generation (newest at the top; rows scroll down every AGO seconds). Its 32 columns are equal slices of the AGO period, and each cell is the output RMS in that slice, normalised to the row's maximum (floor 0.05). The rhythm of what you played shows as vertical stripes that persist row after row while the detail blurs: 'any semblance of my speech, with perhaps the exception of rhythm, is destroyed', made visible. pts: 8 dots (joined = false), one per mode. x = 0.06 + 0.88*log2(ratio_k)/5 (0-5 octaves above the note), y = 0.08 + 0.84*sqrt(energy share_k). Together they show the room's chord: the dots slide sideways as WALLS moves and rise or fall as the generations converge. wave: 256 points = two periods of the output, phase-locked to the note's phase accumulator so the trace stands still; it visibly purifies from a scribble to a near-sine or bell shape. Cost: 32 slice accumulators and 8 energies per block.
+
+## CPU budget
+
+Calibrated on docs/BENCHMARKS.md: the FDN reverb, about 40 float ops plus 12 memory ops per sample, measures 1.6 % = ~363 cycles per sample. That is roughly 7 cycles per scalar op on this Cortex-A8 in RunFast mode; a division costs about 25 cycles and a float<->int register move about 20. Per sample: 8 modes x (3 mul + 2 add + 2 ramps + 2 for the even/odd sums) = 72 ops; DC blocker 3, input gain 2, table noise 2, zero pair 1, mix and gain ramps 5, total about 85 ops x 7 = ~600 cycles. Add one soft_clip division (25) and the ring stream (one 64-byte line miss per 16 samples at ~180 cycles = 11): about 640 cycles/sample = 640/22,676 = 2.8 % of the CPU. Per block: 8 cosf + 1 powf + sqrtf + anchor lookups, about 2,000 cycles = 8 cycles/sample. Total about 2.8 %, under half the 6 % budget (~1,350 cycles). Running the 8 modes as two NEON float32x4 vectors cuts the mode cost about 3x (~1.5 %); a 6-mode fallback costs ~2.3 %. The shared output stage is extra, as for every engine. Memory: the 16 KB noise table and about 1 KB of state; it reads the existing MemoryRing and adds no audio buffers.
+
+## Discovery
+
+1. The last 12 seconds are the raw material. Switching to ROOM after a GLASS, DRIFT or DUST passage instantly Lucier-izes it, and every take of ROOM is captured automatically, so a take is literally a Lucier piece made from your own playing. 2. RING at 0 freezes the last AGO seconds as a loop (a captured accident looping forever). Each pass is re-coloured by your reverb, filter and delay; raise RING and the loop starts to sing at your pitch. 3. Melodic motion has memory. Moves by octaves, fifths and fourths keep the room ringing through shared partials, while distant moves starve it and it blooms back about half a second later. The instrument 'prefers' consonance through physics, not rules. 4. The FX page becomes architecture: change cutoff or reverb in the middle of the process and the drone converges to different frequencies. 5. Sweeping AGO scrubs the past with tape-like varispeed: finding the moment that sings is a discovery gesture. 6. An empty memory at boot gives a breathy hum that slowly builds into resonance, so the room literally learns to sing.
+
+## Risks and acceptance
+
+LEVEL RUNAWAY through the memory loop (the loop gain is engine x envelope x FX x volume, which is unknown): the slow input normaliser (x0.5..x8, with an expander below -54 dB) and the one-block look-ahead wet AGC (x0.25..x64, 5 ms / 250 ms) keep every generation near 0.3 RMS whatever the chain does, and soft_clip catches the rest. Prototype peak <= 0.94 in all 11 scenarios. PITCH: at low RING the past dominates by design, and RING is the control. The adaptive fundamental anchor fixes the octave-up chords that melodic moves produce. WALLS above about 0.7 is deliberately bell-like (the lowest mode is still the note). DC: a DC blocker on the input plus zeros at DC/Nyquist in every resonator. ALIASING: none generated; modes at or above 0.42*R fade out per block (bell walls on high notes). HIGH-Q FLOAT: r <= 1-2.6e-5 at 6 s is fine in float with ramped coefficients; as a guard, zero any mode whose |y| exceeds 1e3 (never seen in the prototype). CLICKS: the read head slews or crossfades over one block, never jumps; all gains ramp. DISSONANT NOTE CHANGES briefly starve the room (prototype about -4 dB for ~0.5 s): this is intended 'breathing', softened by the 250 ms AGC release. TIMING ASSUMPTION: read at least one block behind write_pos(). TESTS (about 45 min to build, plus tests): pre-fill the ring with a rendered DRIFT phrase and run 30 s per macro corner through the real Synth offline. Check no NaN, |x| <= 1, RMS -20..-8 dBFS after 2 s, autocorrelation pitch within 5 cents at RING >= 0.8 / WALLS 0, and bounded max |x[n]-x[n-1]| while AGO is changed every block. Spectrograms show the convergence.
+
+## As built (2026-11-26)
+
+Implemented in `src/audio/eng_room.{h,cpp}`, checked in the offline lab on the device (`scripts/lab.sh`), reviewed independently, fixed after review.
+
+- Controls: AGO, RING, WALLS; defaults 0.45, 0.68, 0.33.
+- Lab: CHECK PASSED: 0 failed, 0 warnings (final build, defaults 0.45/0.68/0.33). 189 extreme cases: worst raw peak 1.00. Macros jumping every block, reset mid-note and an empty ring all pass. Block-size independence: 0.0494 with 256-sample blocks vs 0.0501 with 16..215-sample blocks. 60 s wandering hold: rms 0.181 in the first 5 s and 0.230 in the last 5 s, dc +0.00001. Scope valid (wave 256, 8 points, grid 32x16).
+- CPU (lab bench, median): 4.4 %.
+
+- **AGO**: How far back the room listens. The generation delay is 0.125 s x 2^(6.5A), from 0.125 s to 11.3 s (0.95 s at the default). Small moves scrub the past like tape, at read speeds from 0.5x to 1.5x. Moves over 0.5 s cut to another moment with a 23 ms equal-power crossfade.
+- **RING**: The Lucier journey. Mode T60 is 0.03 x 200^B s (0.03 s to 6 s), and the wet share is 0.15 + 0.85(1-(1-B)^2). At 0 it is a free looper of the last AGO seconds. In the middle the room colours the past. At 1 it is a singing resonance at the note that keeps the rhythm of what was played. The breath and the wet AGC ceiling also rise with RING. The default is now 0.68, where new notes sing their own pitch through the past's rhythm.
+- **WALLS**: What the room is made of: 8 mode ratios that morph from string (0) to pipe (0.33), membrane/room (0.67) and bar/bell (1). Each pure material has a detent of +/-0.04, with smoothstep in between. The chord the generations converge to follows WALLS.
+
+### Differences from the design above
+
+The earlier deviations still apply: the chord keeper, WALLS detents, the fast AGC release after a trigger, the RING-scaled breath and ceiling, the 1024-sample AGO crossfade, the fixed-point read head, ring size taken from MemoryRing, side through soft_clip, and mode energy from the amplitude invariant. This round adds or changes the following.
+1) Fundamental anchor (spec step 7). The spec drives it from share0 (resonator energy). It is now driven by the note's fundamental measured in the actual wet signal. A complex demodulator at the note's phase accumulator gives I and Q, which are smoothed as complex values over 40 ms (about 4 Hz wide), together with the wet power. Then fs = 2|I+jQ|^2 / P_wet. I deviated from the reviewer's literal fix, which used per-block I/Q with only the power smoothed, for two reasons. A 256-sample block resolves only about 172 Hz, so a loud D4 next to an F4 would leak into the 'fundamental'. And with 16-sample blocks the measurement would be meaningless. The anchor target is rms_w x clamp01((0.35 - fs)/0.35) x (1.2 during the 0.3 s bloom after a trigger, else 0.9), as the reviewer asked.
+2) The anchor is added in phase with whatever fundamental is already present: its amplitude goes into sin and cos components along (I + 0.2 sqrt(P), Q), and both are ramped per block. The spec's fixed-phase sine could cancel a partly present fundamental. The anchor feeds the memory, so the next generation is excited at the played note.
+3) The input normaliser is peak-aware. pk_in_ is a 2 s peak follower, and the gain is min(rms gain, 0.9/pk). As a safeguard, the wet AGC ceiling is multiplied by whatever the peak cap took away (at most 2.5x), so a spiky past does not starve the room. In the tour the cap did not bind: a build without it gave identical numbers.
+4) kWetTarget went from 0.6 to 0.65, and the default RING from 0.55 to 0.68 as the reviewer asked. With the anchor, RING 0.55 also keeps every phrase note at its pitch (worst gap 3.6 dB). 0.68 is used because it sings more clearly.
+The task's lab line names -DLAB_DEF_C=0.25. I kept the previous engineer's 0.33 (pure pipe, on the detent) and ran every test with -DLAB_DEF_C=0.33.
+
+### Review
+
+Not approved at first; the fixes are described above. The concept is remarkable and largely delivered. It is the only engine that re-resonates the instrument's own output history: the generations converge to a chosen material chord, and the waterfall scope makes Lucier's 'except for rhythm' visible. Robustness is excellent. In my own runs, check passed with 0 warnings (raw peak 1.00), the median CPU was 3.3-3.6 % against the 6 % budget, and the tour sat at -11.7 to -16.2 dB with no clicks (worst HF crest 6.8) and no DC. The worst-block numbers swing from 10 % to 132 % from run to run, but DRIFT benched just after showed worst blocks of 178-866 % under the same conditions, so that is contention on the device and not this engine. The sweeps look right: AGO gives scrubs and cut-ups, RING moves from the raw past to a clean chord, and WALLS slides through string, pipe, membrane and bell with detents. The scope trace locks once the note dominates. The one real problem is that the default sound fails as a melodic voice: when the past holds another pitch, the room sings the old note, and the anchor that was meant to prevent this is blind to it. To make it more remarkable, fix the anchor and default RING to about 0.68 so new notes sing their own pitch through the past's rhythm. A 'freeze' at RING 0 (a hold that stops the ring advancing) and showing the generation count on the waterfall would also make the Lucier process more playable.
+
+### Polish after review
+
+- Final verification: when the synth renders a block longer than 256 samples (an ALSA period above the default), each 256-sample piece now reads the past from where it starts instead of every piece re-reading the same stretch (eng_room.cpp, wofs_). Lab check passes.
+
+### Known issues
+
+### Addendum (2026-11-26): notes after a pause that did not reach sleep
+
+Audited because the reviews of the module's second batch found this kind of defect in five of its seven engines. The synth snaps pitch and macros to their targets while its envelope is below 1e-4, but resets the engine only on a wake from sleep (with the effects on, 1.6 s after the sound died, 8 s after a page-2 or page-3 effect ran), and while awake it keeps writing silence into the memory. Measured on the device with a harness that runs the real `Synth` around the engine: note A (MIDI 50, 3 s), a pause of 0.5-10 s, note B (MIDI 57); release 0.62; effects off, on, on with SWARM, on with RUIN. The reference is the same timeline with the engine reset at B, as after a sleep.
+
+- That the room listens to the silence the synth wrote while awake is by design (AGO is how far back it listens, in time).
+- Defect: after a silent past, a note B that the synth re-aimed without a reset faded out instead of blooming: 13.1-16.3 dB under the reference over its first 0.1-0.5 s (B at -28 to -31 dB falling to -37 to -41 dB, against -24 to -26 dB after a sleep). Traced block by block (gap 3.2 s, effects off): the input followers, smoothed over 2 s, still held the last phrase (input gain 4.1 although the past was at -86 dB), so the room tone stayed at 0.004 instead of the 0.084 breath and the knock started at 0.24 instead of 0.48; B's raw output fell from 0.078 to 0.005 within 0.5 s, while after a reset it held 0.08-0.16.
+- Fix (`render()`, `render_chunk()`): a block whose start values differ from the last block's end values (NaN never counts) primes the input followers afresh from the past as it is, as `reset()` does. The room itself keeps ringing: with RUIN replaying the past into the memory, the room as played was louder than a reset one (by 1-19 dB), so a full restart would have made those notes worse.
+- After: the 16 re-aimed notes with a silent past (effects off, on, and on with SWARM) now play like the note after a sleep: within 0.9 dB of the reference over 0.1-0.5 s with the default macros (at -24.3 to -26.4 dB instead of falling to -37 to -41 dB) and 0.2-4.4 dB above it with AGO, RING and WALLS moved (before: 9.7 dB under to 2.6 dB above); their first 10 ms are up to 4 dB louder, since the room still rings. Traced again (gap 3.2 s, effects off): input gain 1.0 and the full knock at B, and the voice holds 0.054 rms at 0.5 s, the same as after a reset (0.0027 before). With RUIN the notes play as before, fed by the replayed past.
+- Notes struck in an audible release are unchanged and were already clean: the knock, a 15 ms noise burst into the room's modes on every note, lifts the third difference of an onset above the steady note's (140 onsets in sequencer phrases with rests: 0.9-1.4x on average, up to 14x), but no listed onset steps harder than its note does (the onset's largest sample step within 1.1x of the note's own in all 24).
+- Lab: CHECK PASSED, 0 failed, 0 warnings (defaults 0.45 / 0.68 / 0.33).
+- Known issue: the same fade happens when the last note is still above -80 dB, so the synth does not re-aim the voice, but the past has gone silent: only with long releases and pauses longer than AGO (release 0.75, 6 s pause: B at -27.5 falling to -36.4 dB, against -24 to -26 dB after a sleep). The followers' 2 s memory is part of the design; changing what the knock and the breath listen to would change ROOM in ordinary playing too.

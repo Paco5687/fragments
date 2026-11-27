@@ -1,0 +1,38 @@
+#!/bin/sh
+# The `fragments` command: start the instrument from a terminal.
+# Installed as /opt/fragments/bin/fragments-launch, linked from /usr/local/bin/fragments.
+BIN=/opt/fragments/bin
+
+# The instrument and the desktop never run at the same time.
+# (matched on the command line, so that this script -- also called "fragments" --
+# does not mistake itself for the instrument)
+if pgrep -f '^([^ ]*/)?fragments( |$)' >/dev/null 2>&1; then
+    echo "FRAGMENTS is already running."
+    exit 1
+fi
+if pgrep -x lightdm >/dev/null 2>&1; then
+    echo "The Linux desktop is running, and FRAGMENTS does not run alongside it."
+    echo "Log out of the desktop first (that returns you to the terminal), then type: fragments"
+    exit 1
+fi
+
+# Normal case: the root helper gives the instrument its own display, pauses
+# the flash health daemon while it plays, and always puts both back.
+if sudo -n "$BIN/fragments-vtrun" --check 2>/dev/null; then
+    sudo -n "$BIN/fragments-vtrun" -c 8 -p ubihealthd -- "$BIN/fragments" "$@"
+    exit $?
+fi
+
+# Without the helper (sudo rule missing): still usable on a local console,
+# but the health daemon keeps running, so expect a dropout every 42 seconds.
+case "$(tty 2>/dev/null)" in
+    /dev/tty[0-9]*)
+        echo "note: starting without the root helper; see 'fragments-appliance status'"
+        "$BIN/fragments" "$@"; rc=$?
+        [ $rc -eq 0 ] || "$BIN/fragments" --restore-tty
+        exit $rc ;;
+    *)
+        echo "Cannot start FRAGMENTS from here: the password-less helper is not set up." >&2
+        echo "Check with: sudo $BIN/fragments-appliance status" >&2
+        exit 1 ;;
+esac

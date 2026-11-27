@@ -1,0 +1,280 @@
+#!/bin/sh
+# Install and manage FRAGMENTS as an appliance.  Must be run as root, with sudo.
+#
+#   install        copy the current build to /opt/fragments (root-owned), add the
+#                  `fragments` and `desktop` commands and the password-less rule
+#                  for the two root helpers.  Does NOT change how the device boots.
+#   rollback       switch back to the previously installed release
+#   enable-boot    boot to a terminal that starts FRAGMENTS (instead of the desktop)
+#   disable-boot   boot to the desktop again, exactly as before
+#   uninstall      disable-boot, then remove the commands, the rule and /opt/fragments
+#   secure-ssh     SSH by key only, no root logins (needs a key in ~/.ssh/authorized_keys)
+#   open-ssh       put the original SSH configuration back
+#   status         show what is installed and how the device will boot
+#
+# Recordings, presets and settings in the user's home are never touched.
+#
+# Every path that is removed below is either a literal or guarded with ${var:?},
+# so an empty variable stops the script instead of widening a removal.
+set -u
+PREFIX=/opt/fragments
+RELEASES=/opt/fragments/releases
+BACKUP=/var/backups/fragments
+SUDOERS=/etc/sudoers.d/fragments
+GETTY_DIR=/etc/systemd/system/getty@tty1.service.d
+GETTY_DROPIN=/etc/systemd/system/getty@tty1.service.d/fragments-autologin.conf
+POWER_RULE=/etc/udev/rules.d/71-fragments-power-key.rules
+BEGIN='# >>> FRAGMENTS appliance >>>'
+END='# <<< FRAGMENTS appliance <<<'
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+die() { echo "error: $*" >&2; exit 1; }
+say() { echo "== $*"; }
+
+[ "$(id -u)" = 0 ] || die "run this with sudo"
+USER_NAME=${SUDO_USER:-chip}
+[ "$USER_NAME" != root ] || USER_NAME=chip
+USER_HOME=$(getent passwd "$USER_NAME" | cut -d: -f6)
+case "$USER_HOME" in
+    /home/?*) ;;
+    *) die "unexpected home directory '$USER_HOME' for $USER_NAME" ;;
+esac
+[ -d "$USER_HOME" ] || die "cannot find the home directory of $USER_NAME"
+PROFILE=$USER_HOME/.profile
+HERE=$(cd "$(dirname "$0")" && pwd)
+
+write_sudoers() {
+    tmp=$(mktemp) || die "mktemp failed"
+    cat > "$tmp" <<RULE
+# FRAGMENTS: lets $USER_NAME give the instrument its own display (and pause the
+# flash health daemon while it plays) and start or stop the desktop, without a
+# password.  Both programs are root-owned and accept nothing else.
+$USER_NAME ALL=(root) NOPASSWD: $PREFIX/bin/fragments-vtrun, $PREFIX/bin/fragments-desktop
+RULE
+    # A broken file here can lock sudo completely: check it before and after.
+    if ! visudo -cf "$tmp" >/dev/null; then
+        rm -f "$tmp"
+        die "the sudo rule did not validate; nothing changed"
+    fi
+    install -o root -g root -m 440 "$tmp" "$SUDOERS"
+    rm -f "$tmp"
+    if ! visudo -c >/dev/null 2>&1; then
+        rm -f /etc/sudoers.d/fragments
+        die "sudo configuration failed its check with the new rule; the rule was removed again"
+    fi
+}
+
+cmd_install() {
+    SRC=$(cd "$HERE/../.." && pwd)
+    for f in build/fragments build/fragments-proto build/fragments-vtrun build/BUILT_ID .build-id; do
+        [ -e "$SRC/$f" ] || die "$SRC/$f is missing: run scripts/build.sh first"
+    done
+    id=$(cat "$SRC/.build-id")
+    [ "$(cat "$SRC/build/BUILT_ID")" = "$id" ] || die "the binaries were not built from $id (or the last build failed): run scripts/build.sh"
+    case "$id" in
+        ""|*/*|.*) die "unusable build id '$id'" ;;
+    esac
+    rel=$RELEASES/$id
+    say "Installing release $id"
+    install -d -o root -g root -m 755 "$PREFIX" "$RELEASES" || die "cannot create $PREFIX"
+    # These hold programs that a password-less sudo rule runs as root: they
+    # must belong to root even if something (an old setup script) changed them.
+    chown root:root "$PREFIX" "$RELEASES" && chmod 755 "$PREFIX" "$RELEASES" || die "cannot secure $PREFIX"
+    rm -rf "${RELEASES:?}/${id:?}.tmp"
+    install -d -o root -g root -m 755 "$rel.tmp" "$rel.tmp/bin"
+    install -o root -g root -m 755 "$SRC/build/fragments" "$SRC/build/fragments-proto" \
+        "$SRC/build/fragments-vtrun" "$rel.tmp/bin/" || die "copy failed"
+    for f in fragments-launch fragments-session fragments-desktop fragments-desktop-launch fragments-appliance; do
+        install -o root -g root -m 755 "$HERE/$f" "$rel.tmp/bin/$f" || die "copy failed: $f"
+    done
+    echo "$id" > "$rel.tmp/VERSION"
+    "$rel.tmp/bin/fragments" --version >/dev/null || die "the new binary does not run; nothing switched"
+    rm -rf "${RELEASES:?}/${id:?}"
+    mv "$rel.tmp" "$rel"
+
+    cur=$(readlink "$PREFIX/current" 2>/dev/null || true)
+    if [ -n "$cur" ] && [ "$cur" != "releases/$id" ] && [ -d "$PREFIX/$cur" ]; then
+        ln -sfn "$cur" "$PREFIX/previous"
+    fi
+    ln -sfn "releases/$id" "$PREFIX/current.new" && mv -T "$PREFIX/current.new" "$PREFIX/current"
+    [ -L "$PREFIX/bin" ] || ln -sfn current/bin "$PREFIX/bin"
+
+    ln -sfn "$PREFIX/bin/fragments-launch" /usr/local/bin/fragments
+    ln -sfn "$PREFIX/bin/fragments-desktop-launch" /usr/local/bin/desktop
+    write_sudoers
+
+    # The development launcher in ~/bin and its desktop icon would shadow or
+    # contradict the installed commands.  (An empty ~/bin is left in place.)
+    rm -f "${USER_HOME:?}/bin/fragments" "${USER_HOME:?}/Desktop/fragments.desktop"
+
+    # keep the four newest releases, and whatever current/previous point at
+    keep_cur=$(readlink "$PREFIX/current")
+    keep_prev=$(readlink "$PREFIX/previous" 2>/dev/null || true)
+    ls -1t "$RELEASES" | tail -n +5 | while read -r r; do
+        case "$r" in ""|*/*|.*) continue ;; esac
+        [ "releases/$r" = "$keep_cur" ] && continue
+        [ "releases/$r" = "$keep_prev" ] && continue
+        rm -rf "${RELEASES:?}/${r:?}"
+    done
+    sync
+    cmd_status
+}
+
+cmd_rollback() {
+    prev=$(readlink "$PREFIX/previous" 2>/dev/null) || die "no previous release is recorded"
+    [ -d "$PREFIX/$prev" ] || die "previous release $prev is gone"
+    cur=$(readlink "$PREFIX/current")
+    ln -sfn "$prev" "$PREFIX/current.new" && mv -T "$PREFIX/current.new" "$PREFIX/current"
+    ln -sfn "$cur" "$PREFIX/previous"
+    sync
+    say "Rolled back: current -> $prev   previous -> $cur"
+}
+
+cmd_enable_boot() {
+    [ -x "$PREFIX/bin/fragments-session" ] || die "FRAGMENTS is not installed: run 'install' first"
+    [ -f "$SUDOERS" ] || die "the sudo rule is missing: run 'install' first"
+    install -d -o root -g root -m 700 "$BACKUP"
+    # remember the original state once, so disable-boot restores exactly it
+    [ -f "$BACKUP/default-target" ] || systemctl get-default > "$BACKUP/default-target"
+    [ -f "$BACKUP/profile.orig" ] || cp -p "$PROFILE" "$BACKUP/profile.orig"
+
+    say "Console auto-login for $USER_NAME on tty1"
+    install -d -o root -g root -m 755 "$GETTY_DIR"
+    cat > "$GETTY_DROPIN" <<UNIT
+# FRAGMENTS appliance: log $USER_NAME in on the first console without a prompt.
+# Remove with: sudo $PREFIX/bin/fragments-appliance disable-boot
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin $USER_NAME --noclear %I \$TERM
+UNIT
+
+    say "Start-up hook in $PROFILE"
+    if ! grep -qF "$BEGIN" "$PROFILE"; then
+        cat >> "$PROFILE" <<HOOK
+$BEGIN  (remove with: sudo $PREFIX/bin/fragments-appliance disable-boot)
+[ -x $PREFIX/bin/fragments-session ] && $PREFIX/bin/fragments-session
+$END
+HOOK
+        chown "$USER_NAME": "$PROFILE"
+    fi
+
+    say "Power button: let the system shut down cleanly when it is pressed"
+    # The PocketCHIP's power key (AXP209 "axp20x-pek") is not tagged for
+    # systemd-logind, so outside the desktop pressing it did nothing.  Tagged,
+    # logind powers off cleanly, and the instrument saves its takes first.
+    cat > "$POWER_RULE" <<RULE
+# FRAGMENTS appliance: let systemd-logind handle the PocketCHIP power button,
+# so that pressing it shuts down cleanly.  Removed by: fragments-appliance disable-boot
+ACTION=="add|change", SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="axp20x-pek", TAG+="power-switch"
+RULE
+    udevadm control --reload-rules 2>/dev/null || true
+    udevadm trigger --action=change --subsystem-match=input 2>/dev/null || true
+
+    say "Boot to the terminal instead of the desktop"
+    systemctl set-default multi-user.target >/dev/null || die "could not change the default target"
+    systemctl daemon-reload
+    sync
+    cmd_status
+    echo
+    echo "The change takes effect at the next boot.  Nothing running now was touched."
+}
+
+cmd_disable_boot() {
+    say "Restoring the original boot behaviour"
+    rm -f /etc/systemd/system/getty@tty1.service.d/fragments-autologin.conf
+    rmdir /etc/systemd/system/getty@tty1.service.d 2>/dev/null || true
+    rm -f /etc/udev/rules.d/71-fragments-power-key.rules
+    udevadm control --reload-rules 2>/dev/null || true
+    if [ -f "$PROFILE" ] && grep -qF "$BEGIN" "$PROFILE"; then
+        sed -i "/^$BEGIN/,/^$END/d" "$PROFILE"
+    fi
+    orig=graphical.target
+    [ -f "$BACKUP/default-target" ] && orig=$(cat "$BACKUP/default-target")
+    systemctl set-default "$orig" >/dev/null || echo "warning: could not set the default target to $orig" >&2
+    systemctl daemon-reload
+    sync
+    cmd_status
+}
+
+cmd_uninstall() {
+    cmd_disable_boot
+    say "Removing commands, sudo rule and /opt/fragments"
+    rm -f /usr/local/bin/fragments /usr/local/bin/desktop /etc/sudoers.d/fragments
+    rm -rf /opt/fragments
+    sync
+    echo "Removed.  Recordings, presets and settings in $USER_HOME were not touched."
+    if [ -f "$BACKUP/sshd_config.orig" ]; then
+        echo "SSH still accepts keys only (secure-ssh).  To put the original configuration back:"
+        echo "  sudo cp $BACKUP/sshd_config.orig /etc/ssh/sshd_config && sudo systemctl reload ssh"
+    fi
+}
+
+# SSH: the device ships accepting password logins, root included, on every
+# interface.  With an appliance that joins whatever saved network is in range,
+# keys only is the safe setting.  The local keyboard and screen always work.
+cmd_secure_ssh() {
+    cfg=/etc/ssh/sshd_config
+    keys="$USER_HOME/.ssh/authorized_keys"
+    [ -s "$keys" ] || die "$keys is empty: password logins are the only way in over SSH, so nothing was changed"
+    ssh-keygen -l -f "$keys" >/dev/null 2>&1 || die "$keys holds no key that ssh can read, so nothing was changed"
+    echo "Keys that will still be accepted:"
+    ssh-keygen -l -f "$keys" 2>/dev/null | sed 's/^/  /'
+    install -d -o root -g root -m 700 "$BACKUP"
+    [ -f "$BACKUP/sshd_config.orig" ] || cp -p "$cfg" "$BACKUP/sshd_config.orig"
+    tmp=$(mktemp) || die "mktemp failed"
+    # sshd uses the first value it reads for each keyword: put ours first
+    { printf '%s\n' "# FRAGMENTS appliance: keys only, no root logins (undo: sudo $PREFIX/bin/fragments-appliance open-ssh)" \
+                    "PermitRootLogin no" "PasswordAuthentication no" "ChallengeResponseAuthentication no" ""
+      grep -v -E '^[[:space:]]*(PermitRootLogin|PasswordAuthentication|ChallengeResponseAuthentication)[[:space:]]' "$cfg"
+    } > "$tmp"
+    if ! /usr/sbin/sshd -t -f "$tmp"; then
+        rm -f "$tmp"
+        die "the new SSH configuration did not validate; nothing was changed"
+    fi
+    install -o root -g root -m 644 "$tmp" "$cfg"
+    rm -f "$tmp"
+    systemctl reload ssh 2>/dev/null || service ssh reload
+    say "SSH now accepts keys only, and root cannot log in.  Open sessions are unaffected."
+    echo "Also give $USER_NAME a password that is not the factory one:  passwd"
+}
+
+cmd_open_ssh() {
+    [ -f "$BACKUP/sshd_config.orig" ] || die "no saved SSH configuration in $BACKUP"
+    /usr/sbin/sshd -t -f "$BACKUP/sshd_config.orig" || die "the saved configuration does not validate"
+    install -o root -g root -m 644 "$BACKUP/sshd_config.orig" /etc/ssh/sshd_config
+    systemctl reload ssh 2>/dev/null || service ssh reload
+    say "the original SSH configuration is back"
+}
+
+cmd_status() {
+    say "FRAGMENTS appliance status"
+    if [ -L "$PREFIX/current" ]; then
+        echo "  installed release : $(cat "$PREFIX/current/VERSION" 2>/dev/null)  (previous: $(cat "$PREFIX/previous/VERSION" 2>/dev/null || echo none))"
+    else
+        echo "  installed release : none"
+    fi
+    echo "  fragments command : $(readlink /usr/local/bin/fragments 2>/dev/null || echo missing)"
+    echo "  desktop command   : $(readlink /usr/local/bin/desktop 2>/dev/null || echo missing)"
+    echo "  password-less rule: $([ -f "$SUDOERS" ] && echo present || echo missing)"
+    echo "  boots to          : $(systemctl get-default)"
+    echo "  tty1 auto-login   : $([ -f "$GETTY_DROPIN" ] && echo yes || echo no)"
+    echo "  power button rule : $([ -f "$POWER_RULE" ] && echo "present (clean shutdown)" || echo "not installed (button does nothing outside the desktop)")"
+    echo "  /opt owner        : $(stat -c %U "$PREFIX" 2>/dev/null || echo -)"
+    echo "  ssh               : root login $(sed -n 's/^[[:space:]]*PermitRootLogin[[:space:]]\{1,\}//p' /etc/ssh/sshd_config | head -1), passwords $(sed -n 's/^[[:space:]]*PasswordAuthentication[[:space:]]\{1,\}//p' /etc/ssh/sshd_config | head -1 | grep . || echo "yes (default)")"
+    echo "  start-up hook     : $(grep -qF "$BEGIN" "$PROFILE" 2>/dev/null && echo "in $PROFILE" || echo no)"
+    echo "  auto-start bypass : $([ -e "$USER_HOME/.config/fragments/no-autostart" ] && echo "ON (no-autostart file exists)" || echo off)"
+    echo "  desktop right now : $(pgrep -x lightdm >/dev/null 2>&1 && echo running || echo stopped)"
+    echo "  flash daemon      : $(ps -o stat= -C ubihealthd 2>/dev/null | head -1 | sed 's/^T.*/PAUSED/; s/^[SR].*/running/')"
+}
+
+case "${1:-}" in
+    install) cmd_install ;;
+    rollback) cmd_rollback ;;
+    enable-boot) cmd_enable_boot ;;
+    disable-boot) cmd_disable_boot ;;
+    uninstall) cmd_uninstall ;;
+    secure-ssh) cmd_secure_ssh ;;
+    open-ssh) cmd_open_ssh ;;
+    status) cmd_status ;;
+    *) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

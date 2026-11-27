@@ -1,0 +1,136 @@
+
+## Operating system
+Raspbian GNU/Linux 8 (jessie)
+Linux 4.4.13-ntc-mlc #1 SMP Tue Dec 6 21:38:00 UTC 2016 armv7l
+glibc: ldd (Debian GLIBC 2.19-18+deb8u10) 2.19
+
+## CPU
+Features	: half thumb fastmult vfp edsp thumbee neon vfpv3 tls vfpd32 
+Hardware	: Allwinner sun4i/sun5i Families
+model name	: ARMv7 Processor rev 2 (v7l)
+cores: 1
+
+## Memory
+             total       used       free     shared    buffers     cached
+Mem:           491        250        241          8          0        127
+-/+ buffers/cache:        122        369
+Swap:            0          0          0
+swap devices: 0
+
+## Storage
+  Filesystem      Size  Used Avail Use% Mounted on
+  ubi0:rootfs     6.6G  1.1G  5.6G  16% /
+
+## Toolchain
+  gcc         gcc (Raspbian 4.9.2-10+deb8u2) 4.9.2
+  g++         g++ (Raspbian 4.9.2-10+deb8u2) 4.9.2
+  make        GNU Make 4.0
+  pkg-config  0.28
+  git         git version 2.1.4
+  rsync       rsync  version 3.1.1  protocol version 31
+
+## Libraries
+  alsa     1.0.28
+  sndfile  1.0.25
+  libasound2:armhf 1.0.28-1
+  libasound2-data 1.0.28-1
+  libasound2-dev:armhf 1.0.28-1
+  libsdl1.2debian:armhf 1.2.15-10+deb8u2
+  libsdl2-2.0-0:armhf 2.0.2+dfsg1-6
+  libsndfile1:armhf 1.0.25-9.1+deb8u4
+  libsndfile1-dev 1.0.25-9.1+deb8u4
+  lightdm 1.10.3-3
+  xserver-xorg-core 2:1.16.4-1+deb8u2
+  xserver-xorg-video-armsoc 1.4-2
+  xserver-xorg-video-modesetting 0.9.0-2
+
+## User and permissions
+uid=1000(chip) gid=1000(chip) groups=1000(chip),4(adm),7(lp),20(dialout),24(cdrom),25(floppy),27(sudo),29(audio),30(dip),44(video),46(plugdev),100(users),101(input),108(netdev),116(i2c)
+rtprio limit: 0   memlock limit: 64 kB
+sudo: needs password
+
+## Framebuffer
+crw-rw---- 1 root video 29, 0 Nov 25 17:01 /dev/fb0
+  virtual_size    480,272
+  bits_per_pixel  32
+  stride          1920
+  modes           U:480x272p-0
+
+## Input devices
+crw-rw---- 1 root input 13, 64 Nov 25 17:02 /dev/input/event0
+crw-rw---- 1 root input 13, 65 Nov 25 17:02 /dev/input/event1
+crw-rw---- 1 root input 13, 66 Nov 25 17:02 /dev/input/event2
+N: Name="1c25000.rtp"
+P: Phys=sun4i_ts/input0
+H: Handlers=mouse0 event0 
+B: EV=b
+B: ABS=3
+N: Name="axp20x-pek"
+P: Phys=m1kbd/input2
+H: Handlers=kbd event1 
+B: EV=3
+N: Name="tca8418"
+P: Phys=
+H: Handlers=sysrq kbd event2 
+B: EV=100013
+
+## Audio
+ 0 [sun4icodec     ]: sun4i-codec - sun4i-codec
+                      sun4i-codec
+00-00: CDC PCM Codec-0 :  : playback 1 : capture 1
+drwxr-xr-x  2 root root       60 Nov 25 17:01 by-path
+crw-rw----+ 1 root audio 116,  2 Nov 25 17:01 controlC0
+crw-rw----+ 1 root audio 116,  4 Nov 25 17:01 pcmC0D0c
+crw-rw----+ 1 root audio 116,  3 Nov 25 17:01 pcmC0D0p
+crw-rw----+ 1 root audio 116,  1 Nov 25 17:01 seq
+crw-rw----+ 1 root audio 116, 33 Nov 25 17:01 timer
+  FORMAT:  S16_LE S32_LE
+  CHANNELS: [1 2]
+  RATE: [8000 192000]
+  PERIOD_SIZE: [32 32768]
+  BUFFER_SIZE: [64 262144]
+
+## MIDI
+/dev/snd/seq
+  ALSA sequencer device present
+  /lib/modules/4.4.13-ntc-mlc/kernel/sound/usb/snd-usb-audio.ko
+  /lib/modules/4.4.13-ntc-mlc/kernel/sound/usb/snd-usbmidi-lib.ko
+  /lib/modules/4.4.13-ntc-mlc/kernel/sound/core/seq/oss/snd-seq-oss.ko
+  /lib/modules/4.4.13-ntc-mlc/kernel/sound/core/seq/snd-seq.ko
+  /lib/modules/4.4.13-ntc-mlc/kernel/sound/core/seq/snd-seq-device.ko
+  /lib/modules/4.4.13-ntc-mlc/kernel/sound/core/seq/snd-seq-midi.ko
+  /lib/modules/4.4.13-ntc-mlc/kernel/sound/core/seq/snd-seq-virmidi.ko
+  /lib/modules/4.4.13-ntc-mlc/kernel/sound/core/seq/snd-seq-dummy.ko
+  /lib/modules/4.4.13-ntc-mlc/kernel/sound/core/seq/snd-seq-midi-event.ko
+
+## Display manager / session
+graphical.target
+  lightdm: active
+  display-setup-script=/etc/X11/Xsetup
+  autologin-user=chip
+  autologin-user-timeout=0
+  active VT: tty7
+  X: tty7     /usr/bin/X :0 -seat seat0 -auth /var/run/lightdm/root/:0 -nolisten tcp vt7 -novtswitch
+  Driver          "armsoc"
+  Option  "Calibration"   "3980 226 3564 343"
+
+## FRAGMENTS
+  ls: cannot access /opt/fragments: No such file or directory
+  /home/chip/.config/fragments
+  /home/chip/.local/share/fragments
+  /home/chip/fragments-dev
+  version       : fragments-proto 0.1.0+nogit
+  system        : Linux 4.4.13-ntc-mlc armv7l
+  memory        : 367800 kB available
+  storage       : 5673 MB free in /home/chip
+  framebuffer   : id='' visible 480x272 virtual 480x272 offset 0,0
+                  32 bpp, stride 1920 bytes, memory 522240 bytes
+                  R 8@16  G 8@8  B 8@0  A 0@0  -> XRGB8888 fast path
+  input         : /dev/input/event0 '1c25000.rtp' [touch]
+                  raw range X 0..4095  Y 0..4095
+  input         : /dev/input/event2 'tca8418' [keyboard]
+  calibration   : x 3980->226  y 3564->343
+  audio         : hw:0,0  44100 Hz  2 ch  S16_LE  period 256 x 4 = 1024 frames (23.2 ms)
+                  scheduling: normal priority (no rtprio rlimit)
+  data dir      : /home/chip/.local/share/fragments
+  config dir    : /home/chip/.config/fragments

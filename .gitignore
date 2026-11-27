@@ -1,0 +1,18 @@
+build/
+*.o
+*.d
+.build-id
+backups/
+exports/
+logs/
+*.log
+# never commit credentials
+*.pem
+*.key
+id_*
+.env
+lab-out/
+# Claude Code's session worktrees and local settings: untracked files would
+# otherwise mark every build from this checkout as dirty
+.claude/worktrees/
+.claude/settings.local.json
