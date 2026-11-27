@@ -29,7 +29,9 @@ require_target() {
 # so the id does not depend on the directory a script is started from.
 build_id() {
     local id
-    id=$(git -C "$REPO_ROOT" describe --always --dirty 2>/dev/null) || { echo nogit; return; }
+    # the commit alone: a release tag must not change how its build is named
+    id=$(git -C "$REPO_ROOT" rev-parse --short HEAD 2>/dev/null) || { echo nogit; return; }
+    git -C "$REPO_ROOT" diff --quiet HEAD 2>/dev/null || id="$id-dirty"
     case "$id" in
         *-dirty) ;;
         *) [ -z "$(git -C "$REPO_ROOT" status --porcelain --untracked-files=all 2>/dev/null)" ] || id="$id-dirty" ;;

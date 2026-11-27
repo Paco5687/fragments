@@ -43,8 +43,9 @@ have_build() {
 if [ -f Makefile ] && [ -d src ]; then
     # a copy of the source: name the build, then compile what is missing or out of date
     if [ -d .git ] && command -v git >/dev/null 2>&1; then
-        id=$(git describe --always --dirty 2>/dev/null || echo local)
-        case "$id" in *-dirty) id="$id-$(git diff HEAD | cksum | cut -d' ' -f1)" ;; esac
+        # the commit alone (as scripts/common.sh names builds): tags do not count
+        id=$(git rev-parse --short HEAD 2>/dev/null || echo local)
+        git diff --quiet HEAD 2>/dev/null || id="$id-dirty-$(git diff HEAD | cksum | cut -d' ' -f1)"
     elif [ -s .build-id ]; then
         id=$(cat .build-id)
         # a source archive unpacked over an older one is a new build
