@@ -5,6 +5,8 @@
 An experimental musical discovery instrument for the original PocketCHIP.
 *Discover. Manipulate. Capture. Revisit.*
 
+**[Listen to it in your browser](https://paco5687.github.io/fragments/)**: the sounds below, with working players.
+
 FRAGMENTS turns a PocketCHIP into a small, self-contained instrument. In
 TOUCH mode the screen is a pad played with one finger, through sixteen sound
 engines and three pages of effects; GENERATE makes looping phrases for you to
@@ -93,7 +95,9 @@ the uncompressed WAV file:
   147 Hz, F4 349 Hz.
 
 Each sound also has a player and a plain link to its file. Some Markdown
-viewers, GitHub's among them, remove `<audio>` players; the plain links remain.
+viewers, GitHub's among them, remove `<audio>` players; the plain links remain,
+and the [listening page](https://paco5687.github.io/fragments/) plays every
+sound in the browser, with a playhead running across its picture.
 
 ### The first eight
 
@@ -1181,6 +1185,8 @@ docs/           documentation; docs/module/ the module's design notes; docs/medi
   [catmap](docs/module/catmap.md), [zeno](docs/module/zeno.md),
   [xrun](docs/module/xrun.md)
 - [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md) — font licence
+- [The listening page](https://paco5687.github.io/fragments/) — `docs/index.html`,
+  made from this README by `tools/listen_page.py` and served by GitHub Pages
 - [docs/media/](docs/media/) — this README's screenshots, engine pictures,
   sound samples and spectrograms, made by `scripts/readme-media.sh`
   ([made-with.txt](docs/media/made-with.txt) names the release)

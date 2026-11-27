@@ -165,6 +165,14 @@ bit, `kNumFxSlots` and a `Settings` pair, and a place on an effects page in
 `src/app/touch_mode.cpp`. `fragments --bench` then times it in the real
 synth.
 
+**The listening page.** `docs/index.html` is what GitHub Pages serves at
+<https://paco5687.github.io/fragments/>: the README's sounds with working
+players (Ogg Vorbis, with MP3 copies for browsers that need them) and the
+engine pictures. `tools/listen_page.py` writes it from the README's *Listen*
+and *The sixteen engines* sections, so edit the README and run the tool, never
+the page; `scripts/readme-media.sh` runs it at its end, and
+`tools/listen_page.py --check` tells whether the page is current.
+
 ## Rules for the device
 
 No `apt upgrade`/`dist-upgrade`/`autoremove`, no kernel or graphics-stack

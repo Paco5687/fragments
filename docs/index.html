@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>FRAGMENTS — an instrument for the PocketCHIP</title>
+<meta name="description" content="An experimental musical discovery instrument for the original PocketCHIP. Listen to its 24 factory sounds and see its sixteen sound engines.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="FRAGMENTS — an instrument for the PocketCHIP">
+<meta property="og:description" content="An experimental musical discovery instrument for the original PocketCHIP.">
+<meta property="og:url" content="https://paco5687.github.io/fragments/">
+<meta property="og:image" content="https://paco5687.github.io/fragments/media/engines/engine-13-ghost.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230a0906'/%3E%3Crect x='3' y='3' width='10' height='10' fill='none' stroke='%23ffb000' stroke-width='2'/%3E%3C/svg%3E">
+<!-- Made by tools/listen_page.py from README.md: edit those, not this file. -->
+<style>
+:root {
+  /* the instrument's own palette (src/gfx/draw.h); text-dim is lightened for small print */
+  --bg: #0a0906; --panel: #15120c; --grid: #2a2416; --grid-hi: #4a3c1c;
+  --amber: #ffb000; --amber-dim: #8a6000; --green: #9bd35a; --text: #f2e6c8; --text-dim: #a3977c;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 var(--sans); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+a { color: var(--green); text-underline-offset: 2px; }
+a:hover { color: var(--amber); }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+code { font: 0.9em var(--mono); color: var(--amber); overflow-wrap: anywhere; }
+img { max-width: 100%; height: auto; display: block; }
+
+.bar { border-bottom: 1px solid var(--grid-hi); background: var(--panel); }
+.bar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding-top: 8px; padding-bottom: 8px; }
+.bar .mark { font: 700 1.05rem var(--mono); letter-spacing: 0.12em; color: var(--amber); text-decoration: none; margin-right: auto; }
+.bar nav { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.bar nav a { font: 0.8rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); text-decoration: none; padding: 4px 0; }
+.bar nav a:hover { color: var(--amber); }
+
+.hero { display: grid; gap: 28px; align-items: center; padding: 36px 0 12px; }
+@media (min-width: 880px) { .hero { grid-template-columns: 5fr 6fr; } }
+h1 { font: 700 clamp(2.2rem, 7vw, 3.4rem)/1 var(--mono); letter-spacing: 0.1em; color: var(--amber); margin: 0 0 12px; }
+.tagline { font: 0.95rem var(--mono); color: var(--green); margin: 0 0 18px; }
+.lede { margin: 0 0 22px; max-width: 62ch; }
+.hero img { border: 1px solid var(--grid-hi); }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.button { font: 0.85rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none;
+  color: var(--amber); border: 1px solid var(--amber-dim); padding: 9px 14px; }
+.button:hover { border-color: var(--amber); }
+.button.main { background: var(--amber); border-color: var(--amber); color: var(--bg); }
+.button.main:hover { color: var(--bg); background: #ffc440; }
+
+section { padding: 34px 0 6px; }
+h2 { font: 700 1.05rem var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber);
+  margin: 0 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--grid-hi); }
+h3.group { font: 700 0.95rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); margin: 30px 0 4px; }
+.prose { max-width: 76ch; }
+.prose p, .prose ul { margin: 0 0 12px; }
+.prose ul { padding-left: 20px; }
+.prose li { margin-bottom: 6px; }
+.note { color: var(--text-dim); font-size: 0.93rem; }
+.hint { display: none; color: var(--text-dim); font-size: 0.93rem; margin: 0 0 4px; }
+.js .hint { display: block; }
+.no-audio-note { display: none; border: 1px solid var(--amber-dim); padding: 10px 14px; margin: 0 0 14px; }
+.no-audio .no-audio-note { display: block; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; margin: 14px 0 0; }
+article { background: var(--panel); border: 1px solid var(--grid-hi); padding: 14px; display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+article.playing { border-color: var(--amber); }
+article h3, article h4 { font: 700 1rem var(--mono); letter-spacing: 0.06em; margin: 0; color: var(--text); }
+.num { color: var(--amber-dim); }
+.tag { display: block; font-weight: 400; font-size: 0.78rem; color: var(--green); margin-top: 3px; }
+article p { margin: 0; }
+.meta { font: 0.8rem var(--mono); color: var(--text-dim); }
+.desc { font-size: 0.93rem; }
+.files { font: 0.78rem var(--mono); color: var(--text-dim); margin-top: auto; }
+.spec { position: relative; border: 1px solid var(--grid); background: var(--bg); overflow: hidden; }
+.js .spec { cursor: pointer; }
+.spec img { width: 100%; }
+.playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); pointer-events: none; }
+audio { width: 100%; height: 40px; }
+.engines { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+.engine img { border: 1px solid var(--grid); }
+.two { display: grid; gap: 8px 40px; }
+@media (min-width: 880px) { .two { grid-template-columns: 1fr 1fr; } }
+.two h3 { font: 700 0.95rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 10px; }
+
+footer { margin-top: 44px; border-top: 1px solid var(--grid-hi); padding: 18px 0 40px; color: var(--text-dim); font-size: 0.88rem; }
+footer p { margin: 0 0 6px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+<script>document.documentElement.className = 'js';</script>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <a class="mark" href="#top">FRAGMENTS</a>
+    <nav aria-label="On this page">
+      <a href="#listen">Listen</a>
+      <a href="#engines">Engines</a>
+      <a href="#samples">About the samples</a>
+      <a href="https://github.com/Paco5687/fragments">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap" id="top">
+  <div class="hero">
+    <div>
+      <h1>FRAGMENTS</h1>
+      <p class="tagline">Discover. Manipulate. Capture. Revisit.</p>
+      <p class="lede">FRAGMENTS turns a PocketCHIP into a small, self-contained instrument. In TOUCH mode the screen is a pad played with one finger, through sixteen sound engines and three pages of effects; GENERATE makes looping phrases for you to push around; CAPTURE records what you play, starting three seconds before your first note. The instrument is one C++11 program, compiled on the PocketCHIP itself (Allwinner R8, 480×272 touchscreen, Raspbian Jessie), and it drives the Linux framebuffer, evdev and ALSA directly — no X, no SDL, no network. The device boots straight into it. Development happens on a separate Linux server that syncs, builds and tests over SSH.</p>
+      <div class="buttons">
+        <a class="button main" href="#listen">Listen</a>
+        <a class="button" href="https://github.com/Paco5687/fragments#readme">Read more</a>
+      </div>
+    </div>
+    <img src="media/engines/engine-13-ghost.png" width="960" height="544" alt="The FRAGMENTS TOUCH screen on the PocketCHIP while the GHOST engine plays. Behind the pad's fifteen note columns, D3 to D5, GHOST draws its picture: a green waveform over an amber heat map of the harmonics it is made of. A finger low on the pad sounds G3, shown large at the top right. The control strip along the bottom reads KEY D, SCALE DORIAN, RANGE 3 +2, Y AXIS SHIFT, HOLD OFF, SOUND GHOST, FX ON, PRESET --.">
+  </div>
+
+  <section id="listen">
+    <h2>Listen</h2>
+    <div class="prose">
+      <p class="no-audio-note">This browser cannot play these sounds in the page. The links under each one download the files.</p>
+      <p class="note">Every picture and sound on this page was made on 2026-11-27 by <a href="https://github.com/Paco5687/fragments/blob/main/scripts/readme-media.sh"><code>scripts/readme-media.sh</code></a> from the release now installed on the device, <code>0.1.0+7d15952-dirty-92ca1a</code> (<a href="media/made-with.txt">docs/media/made-with.txt</a>), with default settings. The sounds are offline renders and one automatic take, not recordings of someone playing. As of 2026-11-27 this release has not been played on the device yet. TOUCH mode, the four classic engines and the first eight sounds have been heard there on earlier releases; the strange module's first batch is still waiting for the owner's verdict; its second batch, the new output limiter and the fixes for notes played after a pause are installed but not yet heard (see <a href="https://github.com/Paco5687/fragments#status">Status</a>).</p>
+      <p class="hint">Each picture is the sound drawn out: time runs from left to right, low notes are at the bottom. A click on a picture plays from that point. <a href="#samples">More about the pictures and the samples.</a></p>
+    </div>
+    <h3 class="group" id="first-eight">The first eight</h3>
+    <div class="prose">
+      <p>The original sounds, on the four classic engines. All eight have been heard on the device.</p>
+    </div>
+    <div class="cards">
+      <article class="sound">
+        <h4><span class="num">01</span> DRIFT PAD</h4>
+        <p class="meta">DRIFT &middot; sweeps <code>CUTOFF</code></p>
+        <div class="spec" data-seconds="8" data-name="1 DRIFT PAD"><img src="media/spectrograms/preset-01-drift-pad.png" width="480" height="304" alt="Level and spectrogram of 1 DRIFT PAD" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-01-drift-pad.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-01-drift-pad.mp3" type="audio/mpeg"></audio>
+        <p class="desc">A slow pad on DRIFT's three wandering saws, with chorus and a long reverb. The sweep opens the filter from about 220&nbsp;Hz to 7.3&nbsp;kHz.</p>
+        <p class="files">8&nbsp;s &middot; <a href="media/audio/preset-01-drift-pad.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-01-drift-pad.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">02</span> GLASS BELL</h4>
+        <p class="meta">GLASS &middot; sweeps <code>BRIGHT</code></p>
+        <div class="spec" data-seconds="8" data-name="2 GLASS BELL"><img src="media/spectrograms/preset-02-glass-bell.png" width="480" height="304" alt="Level and spectrogram of 2 GLASS BELL" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-02-glass-bell.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-02-glass-bell.mp3" type="audio/mpeg"></audio>
+        <p class="desc">A struck bell: two-operator phase modulation whose brightness flares on each new note and then fades. The sweep strikes harder and harder.</p>
+        <p class="files">8&nbsp;s &middot; <a href="media/audio/preset-02-glass-bell.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-02-glass-bell.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">03</span> PURE LEAD</h4>
+        <p class="meta">PURE &middot; sweeps <code>CUTOFF</code></p>
+        <div class="spec" data-seconds="8" data-name="3 PURE LEAD"><img src="media/spectrograms/preset-03-pure-lead.png" width="480" height="304" alt="Level and spectrogram of 3 PURE LEAD" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-03-pure-lead.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-03-pure-lead.mp3" type="audio/mpeg"></audio>
+        <p class="desc">A clean lead with vibrato, a 58&nbsp;ms glide between notes and a resonant filter, which the sweep opens from about 220&nbsp;Hz to 7.3&nbsp;kHz.</p>
+        <p class="files">8&nbsp;s &middot; <a href="media/audio/preset-03-pure-lead.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-03-pure-lead.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">04</span> DUST RADIO</h4>
+        <p class="meta">DUST &middot; sweeps <code>GRIT</code></p>
+        <div class="spec" data-seconds="8" data-name="4 DUST RADIO"><img src="media/spectrograms/preset-04-dust-radio.png" width="480" height="304" alt="Level and spectrogram of 4 DUST RADIO" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-04-dust-radio.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-04-dust-radio.mp3" type="audio/mpeg"></audio>
+        <p class="desc">A lo-fi, crushed tone with an unsteady, worn-tape pitch and a little drive. The sweep raises GRIT, the sample-rate and bit reduction.</p>
+        <p class="files">8&nbsp;s &middot; <a href="media/audio/preset-04-dust-radio.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-04-dust-radio.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">05</span> SUPERSAW</h4>
+        <p class="meta">DRIFT &middot; sweeps <code>CUTOFF</code></p>
+        <div class="spec" data-seconds="8" data-name="5 SUPERSAW"><img src="media/spectrograms/preset-05-supersaw.png" width="480" height="304" alt="Level and spectrogram of 5 SUPERSAW" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-05-supersaw.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-05-supersaw.mp3" type="audio/mpeg"></audio>
+        <p class="desc">DRIFT detuned wide and turned bright, with heavy chorus and some drive. The sweep opens the filter.</p>
+        <p class="files">8&nbsp;s &middot; <a href="media/audio/preset-05-supersaw.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-05-supersaw.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">06</span> FM METAL</h4>
+        <p class="meta">GLASS &middot; sweeps <code>RATIO</code></p>
+        <div class="spec" data-seconds="8" data-name="6 FM METAL"><img src="media/spectrograms/preset-06-fm-metal.png" width="480" height="304" alt="Level and spectrogram of 6 FM METAL" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-06-fm-metal.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-06-fm-metal.mp3" type="audio/mpeg"></audio>
+        <p class="desc">GLASS struck hard, with drive. The sweep moves RATIO from nearly pure, through bell-like, towards clangorous.</p>
+        <p class="files">8&nbsp;s &middot; <a href="media/audio/preset-06-fm-metal.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-06-fm-metal.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">07</span> SINE CHOIR</h4>
+        <p class="meta">PURE &middot; sweeps <code>HARM</code></p>
+        <div class="spec" data-seconds="8" data-name="7 SINE CHOIR"><img src="media/spectrograms/preset-07-sine-choir.png" width="480" height="304" alt="Level and spectrogram of 7 SINE CHOIR" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-07-sine-choir.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-07-sine-choir.mp3" type="audio/mpeg"></audio>
+        <p class="desc">An almost pure sine with vibrato, a slow attack, wide chorus and a long reverb. The sweep adds harmonics: the octave, then the twelfth.</p>
+        <p class="files">8&nbsp;s &middot; <a href="media/audio/preset-07-sine-choir.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-07-sine-choir.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">08</span> NOISE WIND</h4>
+        <p class="meta">DUST &middot; sweeps <code>NOISE</code></p>
+        <div class="spec" data-seconds="8" data-name="8 NOISE WIND"><img src="media/spectrograms/preset-08-noise-wind.png" width="480" height="304" alt="Level and spectrogram of 8 NOISE WIND" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-08-noise-wind.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-08-noise-wind.mp3" type="audio/mpeg"></audio>
+        <p class="desc">Noise tuned to the note, through a resonant filter and a long reverb, with a slow attack. The sweep turns the tone into noise.</p>
+        <p class="files">8&nbsp;s &middot; <a href="media/audio/preset-08-noise-wind.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-08-noise-wind.mp3" download>MP3</a></p>
+      </article>
+    </div>
+    <h3 class="group" id="module-1">The strange module, first batch</h3>
+    <div class="prose">
+      <p>Sounds for the first five of the module's engines and the two effects on FX page 2, installed on the device on 2026-11-26. The owner has not given any feedback on them yet; they were judged from spectrograms, pictures and numbers.</p>
+    </div>
+    <div class="cards">
+      <article class="sound">
+        <h4><span class="num">09</span> SYGYT</h4>
+        <p class="meta">THROAT &middot; sweeps <code>OVERTON</code></p>
+        <div class="spec" data-seconds="14" data-name="9 SYGYT"><img src="media/spectrograms/preset-09-sygyt.png" width="480" height="304" alt="Level and spectrogram of 9 SYGYT" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-09-sygyt.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-09-sygyt.mp3" type="audio/mpeg"></audio>
+        <p class="desc">THROAT's whistle: a drone with a piercing overtone whistle and no growl. The sweep walks the whistle up the drone's harmonics, from about the 6th to the 15th, always in tune.</p>
+        <p class="files">14&nbsp;s &middot; <a href="media/audio/preset-09-sygyt.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-09-sygyt.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">10</span> KARGYRAA</h4>
+        <p class="meta">THROAT &middot; sweeps <code>GROWL</code></p>
+        <div class="spec" data-seconds="14" data-name="10 KARGYRAA"><img src="media/spectrograms/preset-10-kargyraa.png" width="480" height="304" alt="Level and spectrogram of 10 KARGYRAA" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-10-kargyraa.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-10-kargyraa.mp3" type="audio/mpeg"></audio>
+        <p class="desc">THROAT's growl. The sweep walks GROWL down the period-doubling route: rough, a full octave down (kargyraa), two octaves down, snarling chaos, and near the top the strange lock an octave and a fifth below.</p>
+        <p class="files">14&nbsp;s &middot; <a href="media/audio/preset-10-kargyraa.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-10-kargyraa.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">11</span> MITOSIS</h4>
+        <p class="meta">MORPHO &middot; sweeps <code>FEED</code> &middot; after a warm-up</p>
+        <div class="spec" data-seconds="14" data-name="11 MITOSIS"><img src="media/spectrograms/preset-11-mitosis.png" width="480" height="304" alt="Level and spectrogram of 11 MITOSIS" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-11-mitosis.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-11-mitosis.mp3" type="audio/mpeg"></audio>
+        <p class="desc">MORPHO's living tissue: a ring of 64 cells of a reaction-diffusion chemistry, born from what the instrument played a few seconds before. The sweep takes FEED from a still lattice through a throb and a slow breath to a fast flutter.</p>
+        <p class="files">14&nbsp;s &middot; <a href="media/audio/preset-11-mitosis.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-11-mitosis.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">12</span> HEARTBEAT</h4>
+        <p class="meta">MORPHO + SWARM (SWARM 50&nbsp;%, SYNC 90&nbsp;%) &middot; sweeps <code>GROWTH</code> &middot; after a warm-up</p>
+        <div class="spec" data-seconds="14" data-name="12 HEARTBEAT"><img src="media/spectrograms/preset-12-heartbeat.png" width="480" height="304" alt="Level and spectrogram of 12 HEARTBEAT" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-12-heartbeat.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-12-heartbeat.mp3" type="audio/mpeg"></audio>
+        <p class="desc">MORPHO with SWARM's four creatures calling almost as one heartbeat. The sweep raises GROWTH, the speed of life.</p>
+        <p class="files">14&nbsp;s &middot; <a href="media/audio/preset-12-heartbeat.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-12-heartbeat.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">13</span> I AM ROOM</h4>
+        <p class="meta">ROOM + RUIN (KEEP 30&nbsp;%, ROT 20&nbsp;%) &middot; sweeps <code>RING</code> &middot; after a warm-up</p>
+        <div class="spec" data-seconds="14" data-name="13 I AM ROOM"><img src="media/spectrograms/preset-13-i-am-room.png" width="480" height="304" alt="Level and spectrogram of 13 I AM ROOM" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-13-i-am-room.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-13-i-am-room.mp3" type="audio/mpeg"></audio>
+        <p class="desc">Alvin Lucier's room at the pipe detent, re-singing the instrument's own recent sound, with RUIN's tape loop underneath. The sweep raises RING from the raw past replayed as a loop, through a coloured room, to pure singing resonance.</p>
+        <p class="files">14&nbsp;s &middot; <a href="media/audio/preset-13-i-am-room.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-13-i-am-room.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">14</span> BELL ROOM</h4>
+        <p class="meta">ROOM &middot; sweeps <code>WALLS</code> &middot; after a warm-up</p>
+        <div class="spec" data-seconds="14" data-name="14 BELL ROOM"><img src="media/spectrograms/preset-14-bell-room.png" width="480" height="304" alt="Level and spectrogram of 14 BELL ROOM" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-14-bell-room.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-14-bell-room.mp3" type="audio/mpeg"></audio>
+        <p class="desc">ROOM set for walls of bell. The sweep slides WALLS through the room's materials, from between string and pipe towards bell.</p>
+        <p class="files">14&nbsp;s &middot; <a href="media/audio/preset-14-bell-room.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-14-bell-room.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">15</span> BIT ROT</h4>
+        <p class="meta">NAND + RUIN (KEEP 55&nbsp;%, ROT 40&nbsp;%) &middot; sweeps <code>WEAR</code> &middot; after a warm-up</p>
+        <div class="spec" data-seconds="14" data-name="15 BIT ROT"><img src="media/spectrograms/preset-15-bit-rot.png" width="480" height="304" alt="Level and spectrogram of 15 BIT ROT" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-15-bit-rot.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-15-bit-rot.mp3" type="audio/mpeg"></audio>
+        <p class="desc">NAND's chip wave, a copy of the last sound played, rotting bit by bit in a simulated flash page, with RUIN's crumbling tape loop on top. The sweep raises WEAR, how many bits have failed.</p>
+        <p class="files">14&nbsp;s &middot; <a href="media/audio/preset-15-bit-rot.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-15-bit-rot.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">16</span> FROG CHOIR</h4>
+        <p class="meta">ACCORD + RUIN (KEEP 40&nbsp;%, ROT 30&nbsp;%) + SWARM (SWARM 75&nbsp;%, SYNC 10&nbsp;%) &middot; sweeps <code>SWARM</code></p>
+        <div class="spec" data-seconds="14" data-name="16 FROG CHOIR"><img src="media/spectrograms/preset-16-frog-choir.png" width="480" height="304" alt="Level and spectrogram of 16 FROG CHOIR" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-16-frog-choir.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-16-frog-choir.mp3" type="audio/mpeg"></audio>
+        <p class="desc">ACCORD's two voices pulled onto a fifth, with SWARM's creatures taking turns like frogs. The sweep raises SWARM's amount, from creatures accenting the mix to the mix sounding only when one of them calls.</p>
+        <p class="files">14&nbsp;s &middot; <a href="media/audio/preset-16-frog-choir.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-16-frog-choir.mp3" download>MP3</a></p>
+      </article>
+    </div>
+    <h3 class="group" id="module-2">The strange module, second batch</h3>
+    <div class="prose">
+      <p>Sounds for the module's other seven engines and the three effects on FX page 3. They came with the release installed on 2026-11-27 and have <strong>not been heard on the device</strong>: everything said about them comes from spectrograms, pictures, numbers and test harnesses on the device.</p>
+    </div>
+    <div class="cards">
+      <article class="sound">
+        <h4><span class="num">17</span> AEOLIAN</h4>
+        <p class="meta">WIRES + RUIN (KEEP 20&nbsp;%, ROT 30&nbsp;%) &middot; sweeps <code>WIND</code> &middot; after a warm-up</p>
+        <div class="spec" data-seconds="14" data-name="17 AEOLIAN"><img src="media/spectrograms/preset-17-aeolian.png" width="480" height="304" alt="Level and spectrogram of 17 AEOLIAN" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-17-aeolian.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-17-aeolian.mp3" type="audio/mpeg"></audio>
+        <p class="desc">An Aeolian harp: three wires tuned to the note, blown by a simulated wind. The sweep is the wind: the wires jump up the overtone series as it rises.</p>
+        <p class="files">14&nbsp;s &middot; <a href="media/audio/preset-17-aeolian.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-17-aeolian.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">18</span> MURMURATION</h4>
+        <p class="meta">HIVE + CATMAP (MIX 25&nbsp;%, TWIST <code>MAP 4</code>) &middot; sweeps <code>HUNGER</code></p>
+        <div class="spec" data-seconds="14" data-name="18 MURMURATION"><img src="media/spectrograms/preset-18-murmuration.png" width="480" height="304" alt="Level and spectrogram of 18 MURMURATION" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-18-murmuration.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-18-murmuration.mp3" type="audio/mpeg"></audio>
+        <p class="desc">HIVE's twelve sine birds as a tight, swirling cloud, with CATMAP re-cutting the last 1.45&nbsp;s. The sweep raises HUNGER: the birds land on the note's overtones and the cloud turns into a chord.</p>
+        <p class="files">14&nbsp;s &middot; <a href="media/audio/preset-18-murmuration.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-18-murmuration.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">19</span> ENDLESS</h4>
+        <p class="meta">SPIRAL + ZENO (DEPTH 45&nbsp;%, RUSH 80&nbsp;%) &middot; sweeps <code>CLIMB</code></p>
+        <div class="spec" data-seconds="14" data-name="19 ENDLESS"><img src="media/spectrograms/preset-19-endless.png" width="480" height="304" alt="Level and spectrogram of 19 ENDLESS" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-19-endless.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-19-endless.mp3" type="audio/mpeg"></audio>
+        <p class="desc">SPIRAL's octave staircase over ZENO's tremolo, which rushes forever. The sweep takes CLIMB across its range: falling, then still and in key in the middle, then rising.</p>
+        <p class="files">14&nbsp;s &middot; <a href="media/audio/preset-19-endless.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-19-endless.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">20</span> SUB GHOST</h4>
+        <p class="meta">GHOST &middot; sweeps <code>LIFT</code></p>
+        <div class="spec" data-seconds="14" data-name="20 SUB GHOST"><img src="media/spectrograms/preset-20-sub-ghost.png" width="480" height="304" alt="Level and spectrogram of 20 SUB GHOST" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-20-sub-ghost.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-20-sub-ghost.mp3" type="audio/mpeg"></audio>
+        <p class="desc">Low notes heard an octave down, with no low notes in them: SHIFT sits on its phantom-octave detent. The sweep raises LIFT, taking away the low partials one by one: the phantom octave is strongest at the start, and towards the top only a whistling band of high partials is left.</p>
+        <p class="files">14&nbsp;s &middot; <a href="media/audio/preset-20-sub-ghost.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-20-sub-ghost.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">21</span> UNDERTONE</h4>
+        <p class="meta">BOUNCE + RUIN (KEEP 20&nbsp;%, ROT 20&nbsp;%) &middot; sweeps <code>SHAKE</code></p>
+        <div class="spec" data-seconds="14" data-name="21 UNDERTONE"><img src="media/spectrograms/preset-21-undertone.png" width="480" height="304" alt="Level and spectrogram of 21 UNDERTONE" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-21-undertone.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-21-undertone.mp3" type="audio/mpeg"></audio>
+        <p class="desc">A ball on a table that shakes at the note, its SKIN near felt. The sweep shakes harder: from buzzing chatter through the undertone windows and the chaotic growl between them.</p>
+        <p class="files">14&nbsp;s &middot; <a href="media/audio/preset-21-undertone.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-21-undertone.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">22</span> BOILING ICE</h4>
+        <p class="meta">FROST + CATMAP (MIX 25&nbsp;%, TWIST <code>MAP 4</code>) &middot; sweeps <code>LEASH</code> &middot; after a warm-up</p>
+        <div class="spec" data-seconds="14" data-name="22 BOILING ICE"><img src="media/spectrograms/preset-22-boiling-ice.png" width="480" height="304" alt="Level and spectrogram of 22 BOILING ICE" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-22-boiling-ice.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-22-boiling-ice.mp3" type="audio/mpeg"></audio>
+        <p class="desc">FROST folded almost to the top, into a boil, with CATMAP re-cutting the past. The sweep tightens LEASH, from a free boil to the note pinned while the timbre keeps churning.</p>
+        <p class="files">14&nbsp;s &middot; <a href="media/audio/preset-22-boiling-ice.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-22-boiling-ice.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">23</span> LEAKY PAGE</h4>
+        <p class="meta">BITROT + XRUN (LOAD 30&nbsp;%, BUFFER <code>1024 FRAMES</code>) &middot; sweeps <code>READ</code></p>
+        <div class="spec" data-seconds="14" data-name="23 LEAKY PAGE"><img src="media/spectrograms/preset-23-leaky-page.png" width="480" height="304" alt="Level and spectrogram of 23 LEAKY PAGE" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-23-leaky-page.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-23-leaky-page.mp3" type="audio/mpeg"></audio>
+        <p class="desc">BITROT's leaking flash page, with XRUN's deliberate stalls underneath: the 43&nbsp;Hz motorboat of a stuck 1024-frame buffer, then a catch-up at double speed. The sweep moves READ across the page: clean in the middle, bits flipping towards either end.</p>
+        <p class="files">14&nbsp;s &middot; <a href="media/audio/preset-23-leaky-page.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-23-leaky-page.mp3" download>MP3</a></p>
+      </article>
+      <article class="sound">
+        <h4><span class="num">24</span> CAT DREAM</h4>
+        <p class="meta">GLASS + CATMAP (MIX 70&nbsp;%, TWIST <code>ECHO</code>) &middot; sweeps <code>BRIGHT</code></p>
+        <div class="spec" data-seconds="14" data-name="24 CAT DREAM"><img src="media/spectrograms/preset-24-cat-dream.png" width="480" height="304" alt="Level and spectrogram of 24 CAT DREAM" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/preset-24-cat-dream.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/preset-24-cat-dream.mp3" type="audio/mpeg"></audio>
+        <p class="desc">Short GLASS strikes into CATMAP at a straight echo. Half a second after the last note the phrase starts to dream; the dream lasts about 16&nbsp;s, so the file holds only its first four seconds or so.</p>
+        <p class="files">14&nbsp;s &middot; <a href="media/audio/preset-24-cat-dream.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/preset-24-cat-dream.mp3" download>MP3</a></p>
+      </article>
+    </div>
+    <h3 class="group" id="generate">A GENERATE phrase</h3>
+    <div class="prose">
+      <p>This one is not a render but a take: CAPTURE's automatic recording, made while the self-running GENERATE demo (<code>--demo 13</code>) played the phrase the default settings make (the MOTIF method, seed 1977, 16 steps at 100 BPM) on the default sound, DRIFT in D Dorian. It is the 0:27 take in the CAPTURE screenshot below. The first 3 s are silence: automatic capture keeps 3 s from before the first sound, and as the demo plays from the moment it starts, its history held nothing yet. Then the 2.4 s loop plays about ten times.</p>
+    </div>
+    <div class="cards">
+      <article class="sound">
+        <h4>A GENERATE take</h4>
+        <p class="meta">MOTIF, seed 1977, 16 steps at 100&nbsp;BPM &middot; DRIFT in D Dorian, all settings at their defaults</p>
+        <div class="spec" data-seconds="26.5" data-name="A GENERATE take"><img src="media/spectrograms/generate-phrase.png" width="480" height="304" alt="Level and spectrogram of the GENERATE take: three seconds of silence, then the looping phrase" loading="lazy" decoding="async"><span class="playhead" hidden></span></div>
+        <audio controls preload="none"><source src="media/audio/generate-phrase.ogg" type='audio/ogg; codecs="vorbis"'><source src="media/audio/generate-phrase.mp3" type="audio/mpeg"></audio>
+        <p class="files">26.5&nbsp;s &middot; <a href="media/audio/generate-phrase.ogg" download>Ogg Vorbis</a> &middot; <a href="media/audio/generate-phrase.mp3" download>MP3</a></p>
+      </article>
+    </div>
+  </section>
+
+  <section id="engines">
+    <h2>The sixteen engines</h2>
+    <div class="prose">
+      <p>An engine is one monophonic voice with a character of its own and three controls, which it remembers when you switch away and back. The synth around it owns the pitch and its GLIDE, the envelope (ATTACK, RELEASE), the effects, VOLUME and the output stage, and these work the same way for every engine. Engines 1–4 are the classic ones, heard on the device. Engines 5–9 are the strange module's first batch (installed, no feedback yet) and 10–16 its second (installed, not heard yet); each of the twelve draws what it is doing behind the pad.</p>
+    </div>
+    <div class="cards engines">
+      <article class="engine">
+        <img src="media/engines/engine-01-pure.png" width="960" height="544" alt="The pad with PURE: only the grid, the classic engines draw no picture" loading="lazy" decoding="async">
+        <h3><span class="num">01</span> PURE <span class="tag">CLEAN TONE</span></h3>
+        <p class="meta"><code>SHAPE</code> &middot; <code>HARMONICS</code> &middot; <code>VIBRATO</code></p>
+        <p class="desc"><em>clean sine that rounds into a soft square.</em> HARMONICS adds the octave, then the twelfth; VIBRATO sets the depth of a 5.2 Hz vibrato.</p>
+      </article>
+      <article class="engine">
+        <img src="media/engines/engine-02-glass.png" width="960" height="544" alt="The pad with GLASS: only the grid" loading="lazy" decoding="async">
+        <h3><span class="num">02</span> GLASS <span class="tag">BELLS, METAL</span></h3>
+        <p class="meta"><code>RATIO</code> &middot; <code>BRIGHTNESS</code> &middot; <code>SHIMMER</code></p>
+        <p class="desc"><em>struck bells and metallic tones.</em> Phase modulation with a strike: RATIO goes from pure through bell-like to clangorous, and the brightness fades after each new note.</p>
+      </article>
+      <article class="engine">
+        <img src="media/engines/engine-03-drift.png" width="960" height="544" alt="The pad with DRIFT: only the grid" loading="lazy" decoding="async">
+        <h3><span class="num">03</span> DRIFT <span class="tag">WANDERING SAWS</span></h3>
+        <p class="meta"><code>DETUNE</code> &middot; <code>COLOUR</code> &middot; <code>DRIFT</code></p>
+        <p class="desc"><em>three wandering oscillators, pads and swarms.</em> Three band-limited saws that each wander on their own. The default engine.</p>
+      </article>
+      <article class="engine">
+        <img src="media/engines/engine-04-dust.png" width="960" height="544" alt="The pad with DUST: only the grid" loading="lazy" decoding="async">
+        <h3><span class="num">04</span> DUST <span class="tag">LO-FI, NOISE</span></h3>
+        <p class="meta"><code>GRIT</code> &middot; <code>NOISE</code> &middot; <code>FLUTTER</code></p>
+        <p class="desc"><em>lo-fi, bit-crushed and noisy.</em> A rough tone and noise tuned to the note through a sample-rate and bit crusher, with worn-tape flutter.</p>
+      </article>
+      <article class="engine">
+        <img src="media/engines/engine-05-throat.png" width="960" height="544" alt="THROAT's picture: the mouth's response curve with the drone's harmonics as dots, over a scrolling harmonic piano roll" loading="lazy" decoding="async">
+        <h3><span class="num">05</span> THROAT <span class="tag">OVERTONE SONG</span></h3>
+        <p class="meta"><code>OVERTON</code> &middot; <code>FOCUS</code> &middot; <code>GROWL</code></p>
+        <p class="desc"><em>a drone that whistles its own harmonics.</em> Tuvan overtone singing: the whistle steps through harmonics 3 to 16 in tune, and GROWL drops the drone an octave (kargyraa), then two, then into chaos.</p>
+      </article>
+      <article class="engine">
+        <img src="media/engines/engine-06-morpho.png" width="960" height="544" alt="MORPHO's picture: its history as a kymograph, the cell ring as a membrane and the body as a wave" loading="lazy" decoding="async">
+        <h3><span class="num">06</span> MORPHO <span class="tag">LIVING TISSUE</span></h3>
+        <p class="meta"><code>FEED</code> &middot; <code>GROWTH</code> &middot; <code>WARP</code></p>
+        <p class="desc"><em>a living organism grown from your past.</em> The oscillator is a ring of 64 cells of a reaction-diffusion chemistry, born from the last few seconds of sound; it divides, throbs and travels while you hold a note.</p>
+      </article>
+      <article class="engine">
+        <img src="media/engines/engine-07-room.png" width="960" height="544" alt="ROOM's picture: a waterfall of generations, the room's modes as dots and the output waveform" loading="lazy" decoding="async">
+        <h3><span class="num">07</span> ROOM <span class="tag">LUCIER'S ROOM</span></h3>
+        <p class="meta"><code>AGO</code> &middot; <code>RING</code> &middot; <code>WALLS</code></p>
+        <p class="desc"><em>your past, re-sung through a room.</em> Alvin Lucier's <em>I am sitting in a room</em>, played: the instrument's own recent output, through a resonant room tuned to your note, generation after generation.</p>
+      </article>
+      <article class="engine">
+        <img src="media/engines/engine-08-nand.png" width="960" height="544" alt="NAND's picture: the flash page's bits as a grid and the corrupted single cycle as a wave" loading="lazy" decoding="async">
+        <h3><span class="num">08</span> NAND <span class="tag">ROTTING FLASH</span></h3>
+        <p class="meta"><code>WEAR</code> &middot; <code>BITS</code> &middot; <code>SCRUB</code></p>
+        <p class="desc"><em>chip waves in flash memory that rots.</em> Each new phrase burns the last sound into a tiny chip-wave page, which then rots like worn-out flash while error correction repairs it or bakes in scars.</p>
+      </article>
+      <article class="engine">
+        <img src="media/engines/engine-09-accord.png" width="960" height="544" alt="ACCORD's picture: the partner voice's orbit over the map of intervals it can lock to" loading="lazy" decoding="async">
+        <h3><span class="num">09</span> ACCORD <span class="tag">TWO VOICES</span></h3>
+        <p class="meta"><code>RATIO</code> &middot; <code>PULL</code> &middot; <code>RING</code></p>
+        <p class="desc"><em>one finger, two voices that lock into chords.</em> A circle map pulls a partner voice onto fifths, fourths, thirds and the harmonic seventh; the root stays exactly on your note.</p>
+      </article>
+      <article class="engine">
+        <img src="media/engines/engine-10-wires.png" width="960" height="544" alt="WIRES' picture: the loudest wire's standing wave, the vortex street and the harmonic staircase" loading="lazy" decoding="async">
+        <h3><span class="num">10</span> WIRES <span class="tag">AEOLIAN HARP</span></h3>
+        <p class="meta"><code>WIND</code> &middot; <code>GUSTS</code> &middot; <code>GAUGE</code></p>
+        <p class="desc"><em>wind locks three wires onto their overtones.</em> The wind climbs the overtone series in jumps and holds each harmonic a little longer on the way down.</p>
+      </article>
+      <article class="engine">
+        <img src="media/engines/engine-11-hive.png" width="960" height="544" alt="HIVE's picture: the twelve birds with trails, the perch landscape as a wave and the scent memory" loading="lazy" decoding="async">
+        <h3><span class="num">11</span> HIVE <span class="tag">FLOCKING BIRDS</span></h3>
+        <p class="meta"><code>SWARM</code> &middot; <code>HUNGER</code> &middot; <code>SCENT</code></p>
+        <p class="desc"><em>birds that flock to your notes and overtones.</em> Twelve sine birds perch on the note's overtones, or on the notes you played in roughly the last twelve seconds of playing.</p>
+      </article>
+      <article class="engine">
+        <img src="media/engines/engine-12-spiral.png" width="960" height="544" alt="SPIRAL's picture: the pitch spiral with a spike per partial, over a scrolling spectrogram" loading="lazy" decoding="async">
+        <h3><span class="num">12</span> SPIRAL <span class="tag">ENDLESS STAIR</span></h3>
+        <p class="meta"><code>CLIMB</code> &middot; <code>STACK</code> &middot; <code>HELIX</code></p>
+        <p class="desc"><em>a staircase that rises or falls forever.</em> A playable Shepard-Risset staircase: still and in key in the middle of CLIMB, rising forever above it, falling forever below.</p>
+      </article>
+      <article class="engine">
+        <img src="media/engines/engine-13-ghost.png" width="960" height="544" alt="GHOST's picture: the harmonic ladder and the residue waveform" loading="lazy" decoding="async">
+        <h3><span class="num">13</span> GHOST <span class="tag">PHANTOM PITCH</span></h3>
+        <p class="meta"><code>LIFT</code> &middot; <code>SHIFT</code> &middot; <code>VANISH</code></p>
+        <p class="desc"><em>the pitch you hear is never physically there.</em> The note is made of overtones alone and your ear supplies the fundamental, so even earbuds or a small speaker that cannot play low notes give a bass.</p>
+      </article>
+      <article class="engine">
+        <img src="media/engines/engine-14-bounce.png" width="960" height="544" alt="BOUNCE's picture: the table surface, the ball's arcs and the impacts" loading="lazy" decoding="async">
+        <h3><span class="num">14</span> BOUNCE <span class="tag">BOUNCING BALL</span></h3>
+        <p class="meta"><code>SHAKE</code> &middot; <code>ELASTIC</code> &middot; <code>SKIN</code></p>
+        <p class="desc"><em>a ball on a shaking table grows undertones.</em> From a pure hum through buzzing chatter to undertones an octave and a fifth, or an octave, down, with chaotic growl between them.</p>
+      </article>
+      <article class="engine">
+        <img src="media/engines/engine-15-frost.png" width="960" height="544" alt="FROST's picture: the lattice's history and the cycle being played" loading="lazy" decoding="async">
+        <h3><span class="num">15</span> FROST <span class="tag">FROZEN CHAOS</span></h3>
+        <p class="meta"><code>FOLD</code> &middot; <code>BLUR</code> &middot; <code>LEASH</code></p>
+        <p class="desc"><em>a waveform that rewrites itself every cycle.</em> One cycle is a 64-cell coupled map lattice that folds itself, grown from the last moment of sound in the memory; the pitch stays exact.</p>
+      </article>
+      <article class="engine">
+        <img src="media/engines/engine-16-bitrot.png" width="960" height="544" alt="BITROT's picture: the page's cells as dots in four charge bands with the read thresholds as dotted lines, its bits and its wave" loading="lazy" decoding="async">
+        <h3><span class="num">16</span> BITROT <span class="tag">LEAKING CELLS</span></h3>
+        <p class="meta"><code>READ</code> &middot; <code>ROT</code> &middot; <code>SCRUB</code></p>
+        <p class="desc"><em>a flash page that leaks, heals and mutates.</em> The voice is one 32-byte page of MLC flash whose charge leaks; READ moves through the rot, and SCRUB repairs it or keeps the damage as the new wave.</p>
+      </article>
+    </div>
+    <div class="prose">
+      <p class="note" style="margin-top:14px">Each picture is the pad 18.8 s into the self-playing demo (<code>--demo 0</code>) with that engine and otherwise default settings: the finger is low on the pad, near the line between F and G, so most pictures sound G3 (which frame is caught, and so the note, varies a little from run to run), with the Y axis on the engine's second control. PURE, GLASS, DRIFT and DUST draw no picture; the twelve module engines draw theirs behind the pad's grid about 30 times a second.</p>
+    </div>
+  </section>
+
+  <section id="samples">
+    <h2>About the samples</h2>
+    <div class="two prose">
+      <div>
+        <h3>How the samples were made</h3>
+        <ul>
+          <li><strong>One phrase for every sound.</strong> Each factory sound plays the same eight notes, D3 F3 A3 D4 A3 C4 F4 D4 in D Dorian, one every 0.6 s and each held for 0.45 s, at the default volume with its effects on.</li>
+          <li><strong>The pad's up/down axis moves.</strong> While the phrase plays, the sound's own Y-axis control rises evenly from 20 % to 90 %, as if the finger slid up the pad. This overrides the value stored in the preset, so each sample covers the range of that control rather than one setting of it.</li>
+          <li><strong>8 s or 14 s.</strong> Sounds 1–8 play the phrase once in an 8 s file. Sounds 9–24 play it twice in 14 s, with a longer tail, because the module's sounds &quot;grow, listen to the past and decay over time&quot;.</li>
+          <li><strong>A warm-up for the engines that listen to the past.</strong> MORPHO, ROOM, NAND, WIRES and FROST work on the instrument's own recent sound. Before their seven sounds (MITOSIS, HEARTBEAT, I AM ROOM, BELL ROOM, BIT ROT, AEOLIAN and BOILING ICE) the phrase is played for 5.5 s on DRIFT PAD and not written, so they are heard as they are played: after something else. These seven files therefore open in the tail of that warm-up rather than in silence.</li>
+          <li><strong>Nothing post-processed.</strong> No normalising, fading or editing. Each file is the program's own 16-bit, 44.1 kHz stereo output, compressed to Ogg Vorbis by the device's libsndfile at quality 0.4 (a variable bit rate; these files average 97 kbit/s, 3.8 MB in all). The uncompressed renders peak between −6.1 and −0.7 dBFS.</li>
+          <li><strong>Through the new limiter.</strong> The renders pass through the transparent output limiter installed on 2026-11-27, which has not been heard on the device yet. <code>fragments --render DIR --old-limiter</code> writes the same files through the old one, for comparison.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Reading the pictures</h3>
+        <p>Next to each sample is a picture of it, drawn by <code>tools/spectrogram.py</code> from the uncompressed WAV file:</p>
+        <ul>
+          <li>Time runs from left to right across the whole file (8 s, 14 s or 26.5 s in 480 pixels).</li>
+          <li>The strip on top is the level: the left channel in amber above the right channel in green.</li>
+          <li>Below it is the spectrum of both channels mixed, with frequency on a logarithmic scale from 40 Hz at the bottom to 11 kHz at the top. Dark is quiet, amber to white is loud, over a range of 90 dB.</li>
+          <li>Faint dotted lines mark the A's, from A1 (55 Hz) to A8 (7040 Hz), and every whole second. The phrase's notes lie between the A2 and A4 lines: D3 is 147 Hz, F4 349 Hz.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <p>FRAGMENTS is open source under the <a href="https://github.com/Paco5687/fragments/blob/main/LICENSE">MIT licence</a>. Source, manual and the whole story: <a href="https://github.com/Paco5687/fragments">github.com/Paco5687/fragments</a>.</p>
+    <p>Made by scripts/readme-media.sh from fragments 0.1.0+7d15952-dirty-92ca1a on 2026-11-27. This page is made from the README by <code>tools/listen_page.py</code>.</p>
+  </div>
+</footer>
+<script>
+(function () {
+  var audios = Array.prototype.slice.call(document.querySelectorAll('article.sound audio'));
+  var probe = document.createElement('audio');
+  if (!probe.canPlayType || (!probe.canPlayType('audio/ogg; codecs="vorbis"') && !probe.canPlayType('audio/mpeg'))) {
+    document.documentElement.className += ' no-audio';
+  }
+  function start(a) { var p = a.play(); if (p && p['catch']) p['catch'](function () {}); }
+  audios.forEach(function (a) {
+    var card = a.parentNode, spec = card.querySelector('.spec'), head = card.querySelector('.playhead');
+    var secs = parseFloat(spec.getAttribute('data-seconds')), raf = 0;
+    function length() { return isFinite(a.duration) && a.duration > 0 ? a.duration : secs; }
+    function draw() { head.style.left = 100 * Math.min(1, a.currentTime / length()) + '%'; head.hidden = false; }
+    function loop() { draw(); raf = window.requestAnimationFrame(loop); }
+    function stop() { window.cancelAnimationFrame(raf); draw(); card.className = card.className.replace(' playing', ''); }
+    a.addEventListener('play', function () {
+      audios.forEach(function (o) { if (o !== a) o.pause(); });
+      window.cancelAnimationFrame(raf);
+      if (card.className.indexOf(' playing') < 0) card.className += ' playing';
+      loop();
+    });
+    a.addEventListener('pause', stop);
+    a.addEventListener('ended', stop);
+    a.addEventListener('seeked', draw);
+    spec.setAttribute('role', 'button');
+    spec.setAttribute('tabindex', '0');
+    spec.setAttribute('aria-label', 'Play ' + spec.getAttribute('data-name') + '. A click on the picture plays from that point.');
+    spec.addEventListener('click', function (e) {
+      var r = spec.getBoundingClientRect();
+      var at = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      function go() { try { a.currentTime = at * length(); } catch (err) {} }
+      if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', function once() { a.removeEventListener('loadedmetadata', once); go(); });
+      start(a);
+    });
+    spec.addEventListener('keydown', function (e) {
+      if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') { e.preventDefault(); if (a.paused) start(a); else a.pause(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

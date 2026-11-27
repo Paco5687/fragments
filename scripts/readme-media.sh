@@ -12,6 +12,7 @@
 #     recorded by CAPTURE into a scratch folder (--data-dir);
 #   - the WAV files compressed to Ogg Vorbis by the device's own libsndfile
 #     (a converter of a few lines, compiled there; nothing is installed).
+#     and, for the listening page, to MP3 by its LAME library.
 # Here: the raw results go to lab-out/readme-media/ (git-ignored); the
 # screenshots become PNGs (scaled 2x), the spectrograms are drawn, and what the
 # README links to is written to docs/media/.
@@ -129,6 +130,73 @@ for f in "$R"/wav/*.wav; do
 done
 ls -l "$R"/ogg/*.ogg | awk '{s += $5; n++} END {printf "  %d files, %.1f MB\n", n, s / 1e6}'
 
+# MP3 copies for the listening page (docs/index.html), for browsers that cannot
+# play Ogg Vorbis.  The image has LAME's library but not its headers, so the
+# few functions used are declared in the converter; without the library this
+# step is skipped.
+lame=$(ls /usr/lib/*/libmp3lame.so.0 2>/dev/null | head -1)
+if [ -n "$lame" ]; then
+    cat >"$R/wav2mp3.c" <<'C'
+/* stereo 16-bit WAV -> MP3 (128 kbit/s) with libsndfile and libmp3lame */
+#include <sndfile.h>
+#include <stdio.h>
+#include <string.h>
+typedef struct lame_global_struct lame_t;
+lame_t* lame_init(void);
+int lame_set_in_samplerate(lame_t*, int);
+int lame_set_num_channels(lame_t*, int);
+int lame_set_brate(lame_t*, int);
+int lame_set_quality(lame_t*, int);
+int lame_set_bWriteVbrTag(lame_t*, int);
+int lame_init_params(lame_t*);
+int lame_encode_buffer_interleaved(lame_t*, short pcm[], int frames, unsigned char* out, int out_size);
+int lame_encode_flush(lame_t*, unsigned char* out, int out_size);
+int lame_close(lame_t*);
+int main(int argc, char** argv) {
+    static short pcm[4096 * 2];
+    static unsigned char out[4096 * 2 + 7200];
+    SF_INFO ii;
+    SNDFILE* in;
+    FILE* f;
+    lame_t* l;
+    sf_count_t n;
+    int m;
+    if (argc != 3) { fprintf(stderr, "usage: wav2mp3 IN.wav OUT.mp3\n"); return 2; }
+    memset(&ii, 0, sizeof(ii));
+    if (!(in = sf_open(argv[1], SFM_READ, &ii))) { fprintf(stderr, "%s: %s\n", argv[1], sf_strerror(NULL)); return 1; }
+    if (ii.channels != 2) { fprintf(stderr, "%s: not stereo\n", argv[1]); return 1; }
+    if (!(f = fopen(argv[2], "wb"))) { perror(argv[2]); return 1; }
+    l = lame_init();
+    lame_set_in_samplerate(l, ii.samplerate);
+    lame_set_num_channels(l, 2);
+    lame_set_brate(l, 128);
+    lame_set_quality(l, 5);
+    lame_set_bWriteVbrTag(l, 0);
+    if (!l || lame_init_params(l) < 0) { fprintf(stderr, "lame would not start\n"); return 1; }
+    while ((n = sf_readf_short(in, pcm, 4096)) > 0) {
+        m = lame_encode_buffer_interleaved(l, pcm, (int)n, out, sizeof(out));
+        if (m < 0 || fwrite(out, 1, m, f) != (size_t)m) { fprintf(stderr, "%s: encoding failed\n", argv[2]); return 1; }
+    }
+    m = lame_encode_flush(l, out, sizeof(out));
+    if (m > 0) fwrite(out, 1, m, f);
+    lame_close(l);
+    sf_close(in);
+    return fclose(f) ? 1 : 0;
+}
+C
+    nice -n 19 gcc -O2 -Wall -o "$R/wav2mp3" "$R/wav2mp3.c" -lsndfile "$lame"
+    echo "MP3 copies:"
+    mkdir -p "$R/mp3"
+    for f in "$R"/wav/*.wav; do
+        b=$(basename "$f" .wav)
+        case "$b" in preset-[0-9]-*) b="preset-0${b#preset-}" ;; esac
+        nice -n 19 "$R/wav2mp3" "$f" "$R/mp3/$b.mp3"
+    done
+    ls -l "$R"/mp3/*.mp3 | awk '{s += $5; n++} END {printf "  %d files, %.1f MB\n", n, s / 1e6}'
+else
+    echo "no libmp3lame on the device: no MP3 copies"
+fi
+
 python3 - "$R"/wav/*.wav >"$R/levels.txt" <<'PY'
 import audioop, math, os, sys, wave
 db = lambda x: 20 * math.log10(x) if x > 0 else -999.0
@@ -158,6 +226,7 @@ for f in "$raw"/shots/*.ppm; do
     python3 "$REPO_ROOT/tools/fb2png.py" "$f" "$d/$b.png" x2 >/dev/null
 done
 cp "$raw"/ogg/*.ogg "$media/audio/"
+[ -d "$raw/mp3" ] && cp "$raw"/mp3/*.mp3 "$media/audio/"
 echo "spectrograms:"
 for f in "$raw"/wav/*.wav; do
     b=$(basename "$f" .wav)
@@ -168,4 +237,5 @@ done
 printf 'Made by scripts/readme-media.sh from %s on %s.\n' "$(cat "$raw/version.txt")" "$(date -u +%Y-%m-%d)" \
     >"$media/made-with.txt"
 cat "$media/made-with.txt"
+python3 "$REPO_ROOT/tools/listen_page.py"
 du -sh "$media"/screens "$media"/engines "$media"/audio "$media"/spectrograms

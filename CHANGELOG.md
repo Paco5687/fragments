@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **A listening page (2026-11-27)** — <https://paco5687.github.io/fragments/>
+  plays the README's sounds in the browser, because GitHub shows the README
+  without its audio players. `tools/listen_page.py` makes `docs/index.html`
+  from the README's own text and tables (nothing is written twice), in the
+  instrument's colours: every factory sound and the GENERATE take with a
+  player and its spectrogram, a playhead that runs across the picture, a click
+  on the picture to play from that point, and the sixteen engine pictures.
+  `scripts/readme-media.sh` now also makes MP3 copies with the device's LAME
+  library, for browsers that cannot play Ogg Vorbis. No scripts or fonts are
+  loaded from anywhere else.
 - **Open source (2026-11-27)** — FRAGMENTS is published under the MIT licence
   (`LICENSE`). Before publishing, the documents lost what belonged to one
   person's set-up: a device's network address and host-key fingerprints, notes
