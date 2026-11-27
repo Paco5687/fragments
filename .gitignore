@@ -16,3 +16,4 @@ lab-out/
 # otherwise mark every build from this checkout as dirty
 .claude/worktrees/
 .claude/settings.local.json
+dist/

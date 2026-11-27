@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- **Anyone with a PocketCHIP can install it (2026-11-27)** — until now
+  FRAGMENTS could only be installed from a development server.
+  - `install.sh`, run on the PocketCHIP itself: compiles if it is in a copy of
+    the source, runs the self-test, asks for sudo once and performs the same
+    root-owned install as `scripts/deploy.sh`. `--check` stops before the
+    install.
+  - `scripts/package.sh` makes a release package of the programs as built on
+    the device, with the appliance scripts, `install.sh`, the licences and
+    the guides, so a PocketCHIP needs no compiler and no packages.
+  - Four guides: `docs/INSTALL.md` (three ways to install, trying it, booting
+    into it, removing it), `docs/UPDATING.md`, `docs/CHIP-SETUP.md` (what a
+    PocketCHIP needs today, now that its maker's servers are gone: power,
+    sound, Wi-Fi, passwords, SSH, the clock, packages, reflashing; each
+    statement marked as tested here, documented by the maker, or reported by
+    other owners, with sources) and `docs/TROUBLESHOOTING.md`.
+  - The `fragments` command now runs `--version`, `--diagnostics`,
+    `--selftest`, `--bench`, `--help` and `--restore-tty` directly, so their
+    output reaches the terminal they were typed in, also over SSH and while
+    the desktop or the instrument is running. Before, it sent them to the
+    instrument's own screen, where nobody could read them.
+  - FRAGMENTS has still been installed and played on one device only; the
+    guides say so, and what is known to fit only its image.
 - **A listening page (2026-11-27)** — <https://paco5687.github.io/fragments/>
   plays the README's sounds in the browser, because GitHub shows the README
   without its audio players. `tools/listen_page.py` makes `docs/index.html`

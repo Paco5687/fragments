@@ -3,6 +3,12 @@
 # Installed as /opt/fragments/bin/fragments-launch, linked from /usr/local/bin/fragments.
 BIN=/opt/fragments/bin
 
+# Options that only report or test need no display of their own: run them
+# here, so that their output reaches this terminal, whatever else is running.
+case "${1:-}" in
+    --version|--help|-h|--diagnostics|--selftest|--bench|--restore-tty) exec "$BIN/fragments" "$@" ;;
+esac
+
 # The instrument and the desktop never run at the same time.
 # (matched on the command line, so that this script -- also called "fragments" --
 # does not mistake itself for the instrument)

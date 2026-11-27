@@ -5,7 +5,7 @@
 An experimental musical discovery instrument for the original PocketCHIP.
 *Discover. Manipulate. Capture. Revisit.*
 
-**[Listen to it in your browser](https://paco5687.github.io/fragments/)**: the sounds below, with working players.
+**[Listen to it in your browser](https://paco5687.github.io/fragments/)** · **[Install it on a PocketCHIP](docs/INSTALL.md)** · [get a PocketCHIP ready](docs/CHIP-SETUP.md) · [update](docs/UPDATING.md) · [troubleshooting](docs/TROUBLESHOOTING.md)
 
 FRAGMENTS turns a PocketCHIP into a small, self-contained instrument. In
 TOUCH mode the screen is a pad played with one finger, through sixteen sound
@@ -866,6 +866,17 @@ battery life, and dropouts with the daemon paused only while sound is made
 
 ## Installing and running it on the device
 
+**To install FRAGMENTS on your own PocketCHIP, follow
+[docs/INSTALL.md](docs/INSTALL.md)**: a release package and one command,
+`./install.sh`, on the device, with no compiler and no second computer.
+[docs/CHIP-SETUP.md](docs/CHIP-SETUP.md) gets a PocketCHIP ready for it (Wi-Fi,
+passwords, SSH, packages, reflashing), [docs/UPDATING.md](docs/UPDATING.md)
+covers updates and going back, and
+[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) what to do when something
+goes wrong. The rest of this section describes how the install works and how
+it was set up on the device FRAGMENTS is developed on, from a development
+server.
+
 FRAGMENTS runs as an appliance: a root-owned release under `/opt/fragments`
 that the PocketCHIP boots into. It was set up in two stages, on purpose
 ([docs/BOOT.md](docs/BOOT.md)). The first installs the commands and leaves the
@@ -1150,7 +1161,8 @@ src/platform/   framebuffer, evdev input, ALSA output, console/VT, calibration, 
 src/proto/      hardware validation prototype (fragments-proto)
 src/tools/      fragments-vtrun: run a command on its own virtual terminal
 tests/lab/      offline DSP lab: render, check and time one engine or effect on the device
-scripts/        development-server scripts (sync, build, test, deploy, lab, README media, ...)
+install.sh      build (if needed) and install, run on the PocketCHIP itself
+scripts/        development-server scripts (sync, build, test, deploy, lab, package, README media, ...)
 target/         scripts that run on the PocketCHIP; target/appliance/ holds the installed commands
 tools/          generators and converters used on the development server
 docs/           documentation; docs/module/ the module's design notes; docs/media/ this README's media
@@ -1158,6 +1170,14 @@ docs/           documentation; docs/module/ the module's design notes; docs/medi
 
 ## Documentation
 
+- [docs/INSTALL.md](docs/INSTALL.md) — installing it on a PocketCHIP: release
+  package, from the source on the device, or with a development server
+- [docs/UPDATING.md](docs/UPDATING.md) — updating, and going back to the
+  release before
+- [docs/CHIP-SETUP.md](docs/CHIP-SETUP.md) — getting a PocketCHIP ready today:
+  power, sound, Wi-Fi, passwords, SSH, packages, reflashing, with sources
+- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — what to do when
+  something goes wrong
 - [docs/MANUAL.md](docs/MANUAL.md) — playing it: screen, controls, keyboard
   shortcuts, sound engines, effects, presets, GENERATE, CAPTURE, what is saved
 - [docs/HARDWARE.md](docs/HARDWARE.md) — what the device actually is, and what

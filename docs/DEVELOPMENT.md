@@ -86,9 +86,19 @@ regardless, and everything that installs or runs a release uses
 | `restore-desktop.sh` | boot to the desktop again, exactly as before | reverses the four changes above |
 | `install-launcher.sh` | development convenience: `fragments` command and desktop icon from the build tree | home directory only; superseded by `deploy.sh`, which removes them |
 | `lab.sh NAME engine\|effect CLASS HEADER "SOURCES" [-D...] -- COMMAND` | builds one engine or effect into the offline DSP lab and runs `render`, `check`, `bench` or `scope` on it; results in `lab-out/NAME/` | `~/fragments-lab/NAME` only; never opens the sound card |
+| `package.sh` | makes the release package `dist/fragments-pocketchip.tar.gz` (and its `.sha256`) from the last build, which must be of the current, committed source: the three programs, the appliance scripts, `install.sh`, the licences and the guides | none (reads the build, runs its self-test) |
 | `readme-media.sh` | makes the README's pictures and sounds from the installed release (or `BIN=...`): every `--demo` screen and the pad with each engine (`--screenshot`), every factory sound (`--render`) and a GENERATE take, compressed to Ogg Vorbis on the device, plus spectrograms; writes `docs/media/`, raw files in `lab-out/readme-media/`. About ten minutes; leave the device alone meanwhile, because the demos still read the touchscreen and keyboard | `~/fragments-lab/readme-media` only; draws on the screen, never makes a sound, uses a scratch HOME |
 
 See [BOOT.md](BOOT.md) for the staged procedure and recovery.
+
+**Without a development server.** `install.sh` in the repository's root runs
+on the PocketCHIP itself: in a copy of the source it compiles, in a release
+package the programs are already there; either way it runs the self-test and
+then `sudo target/appliance/fragments-appliance install`, the same install
+`deploy.sh` performs ([INSTALL.md](INSTALL.md)). **A release** is a tag, the
+package from `scripts/package.sh` and its checksum, published with
+`gh release create`; the file name never changes, so the address in
+INSTALL.md always fetches the latest.
 
 **Developing against an appliance.** The device now boots into the instrument,
 which holds the sound card. `scripts/build.sh` still works at any time, but it

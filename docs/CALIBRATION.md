@@ -12,6 +12,23 @@ ssh -t pocketchip fragments-dev/target/proto.sh --calibrate
 
 (or `~/fragments-dev/target/proto.sh --calibrate` in a terminal on the device).
 
+Without a development server:
+
+- **In a copy of the source on the device** ([INSTALL.md](INSTALL.md#2-from-the-source-on-the-device)),
+  from its folder: `target/proto.sh --calibrate`. From the desktop or over SSH
+  it asks for the `chip` password, to switch the screen.
+- **Installed from a release package**, the calibration tool is
+  `/opt/fragments/bin/fragments-proto`. Run it from the text terminal on the
+  PocketCHIP's own screen (where `fragments` is typed), not over SSH:
+
+  ```bash
+  /opt/fragments/bin/fragments-proto --calibrate
+  ```
+
+  This last way follows from how the tool is built, but has not been tried on
+  the tested device yet; if the terminal's text does not come back afterwards,
+  `/opt/fragments/bin/fragments --restore-tty`, typed blind, restores it.
+
 Five targets appear one at a time: four corners, then the centre. Press the
 centre of each with the finger — or stylus — you will actually play with,
 hold for a moment, and lift. The target turns green while it is reading.
