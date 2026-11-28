@@ -1,0 +1,11 @@
+#!/bin/sh
+# The `desktop` command: start the existing Linux desktop from the terminal
+# and come back here when it is logged out.
+# Installed as /opt/fragments/bin/fragments-desktop-launch, linked from /usr/local/bin/desktop.
+BIN=/opt/fragments/bin
+if ! sudo -n "$BIN/fragments-vtrun" --check 2>/dev/null; then
+    echo "The password-less helper is not set up; starting the desktop needs your password."
+    exec sudo "$BIN/fragments-desktop" run
+fi
+echo "Starting the desktop.  Log out of it to come back to this terminal."
+exec sudo -n "$BIN/fragments-desktop" run

@@ -1,0 +1,42 @@
+#!/bin/sh
+# Root side of the `desktop` command (run through the password-less sudo rule).
+#   fragments-desktop run    start the existing desktop, wait until its session
+#                            ends, then stop it and return to the first console
+#   fragments-desktop stop   stop the desktop now and return to the first console
+# It starts the desktop exactly as boot used to: through LightDM, unchanged.
+BIN=/opt/fragments/bin
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+# A hang-up of the terminal that started us must not kill the waiter that
+# brings the screen back when the desktop session ends.
+trap '' HUP
+
+stop_desktop() {
+    systemctl stop lightdm
+    "$BIN/fragments-vtrun" --activate 1
+}
+
+case "${1:-run}" in
+    run)
+        if pgrep -f '^([^ ]*/)?fragments( |$)' >/dev/null 2>&1; then
+            echo "FRAGMENTS is running.  Press ESC on the PocketCHIP first." >&2
+            exit 1
+        fi
+        if pgrep -x lightdm >/dev/null 2>&1; then
+            echo "The desktop is already running." >&2
+            exit 1
+        fi
+        systemctl start lightdm || exit 1
+        # the image's own post-desktop hook (re-announces the input devices to X)
+        [ -x /usr/sbin/chip.local ] && /usr/sbin/chip.local
+        # wait for the session to appear, then for it to end (log out)
+        while pgrep -x lightdm >/dev/null 2>&1 && ! pgrep -x xfce4-session >/dev/null 2>&1; do sleep 1; done
+        while pgrep -x xfce4-session >/dev/null 2>&1; do sleep 2; done
+        stop_desktop
+        ;;
+    stop)
+        stop_desktop
+        ;;
+    *)
+        echo "usage: fragments-desktop run|stop" >&2
+        exit 2 ;;
+esac

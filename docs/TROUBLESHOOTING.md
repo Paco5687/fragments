@@ -29,6 +29,7 @@ commands and that log say most of what is needed.
 | `install.sh`: "cannot compile, missing: ..." | Install what it lists ([INSTALL.md](INSTALL.md#2-from-the-source-on-the-device)), or use a release package, which needs no compiler |
 | `apt-get` cannot find or download packages | The package addresses the PocketCHIP came with are gone: [CHIP-SETUP.md](CHIP-SETUP.md#packages-apt) |
 | "the build fails its self-test" | Nothing was installed. The lines marked `FAIL` say what differs on your device: please report them |
+| `ssh` answers `Permission denied (publickey)` | The PocketCHIP accepts keys only (`secure-ssh` was run) and does not know this computer's key. Log in from a computer whose key it has, or type on the PocketCHIP's own keyboard; from either, add the new computer's public key as a line in `~/.ssh/authorized_keys`, or bring password logins back with `sudo /opt/fragments/bin/fragments-appliance open-ssh` ([BOOT.md](BOOT.md#ssh)) |
 | `sudo` does not accept the password | It is the password of `chip` (on a fresh image, `chip`: [CHIP-SETUP.md](CHIP-SETUP.md#passwords)) |
 
 ## Starting

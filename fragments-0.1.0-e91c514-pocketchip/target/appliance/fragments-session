@@ -1,0 +1,30 @@
+#!/bin/bash
+# Run from ~/.profile.  Starts the instrument automatically, but only:
+#   - on the PocketCHIP's own first console (tty1), never over SSH;
+#   - once per boot, so leaving or crashing never loops back in;
+#   - if it has not been switched off.
+# Whatever happens here, the login always ends at a normal shell prompt.
+[ "$(tty 2>/dev/null)" = /dev/tty1 ] || exit 0
+[ -z "${SSH_CONNECTION:-}" ] || exit 0
+
+marker=/dev/shm/fragments-autostart.$(id -u)      # /dev/shm is emptied at every boot
+[ ! -e "$marker" ] || exit 0
+: > "$marker" 2>/dev/null
+
+if [ -e "$HOME/.config/fragments/no-autostart" ]; then
+    echo "FRAGMENTS auto-start is switched off (~/.config/fragments/no-autostart exists)."
+    echo "Type  fragments  to play, or  desktop  for the Linux desktop."
+    exit 0
+fi
+
+printf 'FRAGMENTS starts in 3 seconds.  Press any key for a terminal instead. '
+if read -r -s -t 3 -n 1 _key; then
+    echo
+    echo "Staying in the terminal.  Type  fragments  to play, or  desktop  for the Linux desktop."
+    exit 0
+fi
+echo
+/opt/fragments/bin/fragments-launch
+echo
+echo "Type  fragments  to play again, or  desktop  for the Linux desktop."
+exit 0
