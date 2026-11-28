@@ -18,12 +18,12 @@ boots straight into it. Development happens on a separate Linux server that
 syncs, builds and tests over SSH.
 
 Every picture and sound on this page was made on 2026-11-27 by
-[`scripts/readme-media.sh`](scripts/readme-media.sh) from the release now
-installed on the device, `0.1.0+7d15952-dirty-92ca1a`
+[`scripts/readme-media.sh`](scripts/readme-media.sh) on the device, from build
+`0.1.0+7d15952-dirty-92ca1a`
 ([docs/media/made-with.txt](docs/media/made-with.txt)), with default settings.
 The sounds are offline renders and one automatic take, not recordings of
-someone playing. As of 2026-11-27 this release has not been played on the
-device yet. TOUCH mode, the four classic engines and the first eight sounds
+someone playing. As of 2026-11-28 neither that build nor release 0.1.0, which
+followed it, has been played on the device yet. TOUCH mode, the four classic engines and the first eight sounds
 have been heard there on earlier releases; the strange module's first batch
 is still waiting for the owner's
 verdict; its second batch, the new output limiter and the fixes for notes
@@ -915,11 +915,13 @@ power on → Linux → tty1 logs chip in → "FRAGMENTS starts in 3 seconds" →
   and never over SSH: after ESC, a crash or a logout you get a shell, never a
   restart loop.
 
-**On the device now:** release `0.1.0+7d15952-dirty-92ca1a`, deployed on
-2026-11-27 at 21:44 UTC: `7d15952` with the corrected help texts and the round
-engine pictures. The previous release, `7d15952`, is kept for rollback, and
-`/opt/fragments/releases` also still holds `2aa245f` (the module's first
-batch) and `3998b49`; the installer keeps the four newest.
+**On the device now:** release `0.1.0+e91c514`, the published
+[v0.1.0](https://github.com/Paco5687/fragments/releases/tag/v0.1.0), installed
+on 2026-11-28 at 02:54 UTC from its release package with `./install.sh`, the
+way [docs/INSTALL.md](docs/INSTALL.md) describes. The previous release,
+`7d15952-dirty-92ca1a`, is kept for rollback, and `/opt/fragments/releases`
+also still holds `7d15952` and `2aa245f` (the module's first batch); the
+installer keeps the four newest.
 `scripts/rollback.sh` swaps `current` and `previous`; running it twice returns
 to where you started. An older release such as `2aa245f`, which knows nine
 engines and sixteen preset slots, brings a sound set on one of the second
@@ -1080,16 +1082,16 @@ anything, and prefer not installing anything.
 ## Status
 
 **The PocketCHIP boots straight into FRAGMENTS.** Phases 1–5 and 9 are done
-and installed. The device runs release `0.1.0+7d15952-dirty-92ca1a`, deployed
-on 2026-11-27 at 21:44 UTC with `scripts/deploy.sh`: `7d15952` with the
-corrected help texts and the round engine pictures. Before the deploy
-`scripts/test.sh` passed 31 of 31 checks, the installed binary is
-byte-identical to the tested one, and its 24 factory renders are
-byte-identical to `7d15952`'s.
+and installed. The device runs release `0.1.0+e91c514`
+([v0.1.0](https://github.com/Paco5687/fragments/releases/tag/v0.1.0)),
+installed on 2026-11-28 at 02:54 UTC from the release package with
+`./install.sh`. `scripts/test.sh` passed 31 of 31 checks on that build, the
+installed programs are byte-identical to the package's, and the installed
+binary passes its own `--selftest`, 79 of 79.
 
-**As of 2026-11-27 this release has not been played yet**: the player's own run log
+**As of 2026-11-28 this release has not been played yet**: the player's own run log
 (`~/.local/share/fragments/logs/fragments-last.log`) is still from a session
-of `2aa245f` that ended with ESC at 13:25 UTC that day. So the strange
+of `2aa245f` that ended with ESC at 13:25 UTC on 2026-11-27. So the strange
 module's second batch — seven engines (WIRES, HIVE, SPIRAL, GHOST, BOUNCE,
 FROST, BITROT), a third effects page (CATMAP, ZENO, XRUN) and eight more
 factory sounds — the transparent output limiter and the fixes for notes played
@@ -1101,7 +1103,7 @@ to build: SAMPLE mode, looping, live MIDI and in-app export.
 
 | Area | State |
 |---|---|
-| **Installed release** | `0.1.0+7d15952-dirty-92ca1a` since 2026-11-27, 21:44 UTC; `7d15952` kept for `scripts/rollback.sh`; **not played yet** |
+| **Installed release** | `0.1.0+e91c514` (v0.1.0) since 2026-11-28, installed from the release package with `./install.sh`; `7d15952-dirty-92ca1a` kept for rollback; **not played yet** |
 | SSH key auth, `pocketchip` host alias | done |
 | Hardware/software discovery | done — [docs/HARDWARE.md](docs/HARDWARE.md) |
 | Sync / native build / test / log / backup scripts | done; `scripts/readme-media.sh` makes this README's media |

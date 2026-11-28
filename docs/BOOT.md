@@ -19,9 +19,9 @@ boots into FRAGMENTS.**
 | A take in progress survives a reboot | **yes** | the session before the reboot ended with `exit : signal` and its 91-second take was written during shutdown |
 | SSH after the boot change | works | this table was gathered over it |
 
-Since 2026-11-27 (21:44 UTC) the device runs release
-`0.1.0+7d15952-dirty-92ca1a`, with `7d15952` kept as the previous release for
-`scripts/rollback.sh`; the table records the first release, `86365b2`, which
+Since 2026-11-28 the device runs release `0.1.0+e91c514` (v0.1.0, installed
+from its release package with `./install.sh`), with `7d15952-dirty-92ca1a`
+kept as the previous release for `scripts/rollback.sh`; the table records the first release, `86365b2`, which
 the installer has since removed (it keeps the four newest). The health daemon
 is now paused only while someone plays,
 not for as long as the instrument runs (changed 2026-11-26; see
